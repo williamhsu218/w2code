@@ -1,87 +1,59 @@
-# Install T3 Code
+# Install W2 Code
 
-T3 Code runs coding agents on your computer (or server) and lets you control them from the desktop app, web app, or mobile app. Install T3 Code on the machine where your agents will run first.
-
-## Requirements
-
-You need at least one installed, authenticated coding agent (provider) before starting a thread. You can launch T3 Code first and set up providers from the [Welcome page](./welcome-page.md) or **Settings → Providers**.
+Use the [W2 Code GitHub releases](https://github.com/williamhsu218/w2code/releases) for builds, or run the project from source.
 
 ## Command line
 
-Install the `t3` command to `~/.local/bin`:
+After a CLI release is available for your platform, install it with the repository's installer.
 
-```bash
-# macOS / Linux
-curl -fsSL https://t3.codes/install.sh | sh
+**macOS or Linux**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/williamhsu218/w2code/main/scripts/install.sh | sh
 ```
+
+**Windows PowerShell**
 
 ```powershell
-# Windows (PowerShell)
-irm https://t3.codes/install.ps1 | iex
+irm https://raw.githubusercontent.com/williamhsu218/w2code/main/scripts/install.ps1 | iex
 ```
 
-Set `T3CODE_CHANNEL=nightly` for nightly builds or `T3CODE_VERSION=<ver>` to pin a version. To try once without installing, run `npx t3@latest` (requires Node.js; always runs the latest stable release).
+Run `w2code` to start a server and open the Web app. Run `w2code serve` to leave the browser closed, or `w2code up --lan` and `w2code pair` to connect another device. See the [CLI reference](./cli.md).
 
-| Task                          | Command                                                                 |
-| ----------------------------- | ----------------------------------------------------------------------- |
-| Start server and open web app | `t3` (or `t3 ./my-project`)                                             |
-| Start server without browser  | `t3 serve`                                                              |
-| Set up remote access          | `t3 up` ([Remote access](./remote-access.md))                           |
-| Run in the background         | `t3 service install` ([Background service](./background-service.md))    |
-| Update                        | `t3 update`                                                             |
-| Reclaim database space        | `t3 doctor` ([Details](./background-service.md#reclaim-database-space)) |
-| Uninstall                     | `t3 uninstall`                                                          |
-
-If `t3` reports a server is already running, connect with `t3 pair` or pass a separate `--base-dir`. Run `t3 --help` for all commands.
-
-### Intel Macs
-
-There is no standalone `t3` binary for Intel Macs—use the desktop app, or build a server from source with `vp` ([development runbook](https://github.com/pingdotgg/t3code/blob/main/docs/operations/00_development.md#first-checkout)):
-
-```bash
-git clone https://github.com/pingdotgg/t3code
-cd t3code && vp i && vp run build:desktop
-node apps/server/dist/bin.mjs
-```
+W2 Code uses `~/.w2code` by default. To use an existing environment, pass `--base-dir <directory>` to the CLI or set `T3CODE_HOME` for the desktop app.
 
 ## Desktop app
 
-Download from [GitHub Releases](https://github.com/pingdotgg/t3code/releases) or install via a package manager:
+When an installer is available, choose the build for your OS and CPU in [GitHub Releases](https://github.com/williamhsu218/w2code/releases). You can also build from source.
 
-| Platform                | Command                                                          |
-| ----------------------- | ---------------------------------------------------------------- |
-| macOS                   | `brew install --cask t3-code`                                    |
-| Windows                 | `winget install T3Tools.T3Code` or `scoop install extras/t3code` |
-| Debian / Ubuntu         | `sudo apt install ./T3-Code-*.deb`                               |
-| Arch Linux              | `yay -S t3code-bin` (or `yay -S t3code-nightly-bin`)             |
-| Nix (flakes, Nix 2.30+) | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`     |
+The desktop app can install the `w2code` command from **Settings → About**. Run `w2code app ../my-project` to open a folder in the running desktop app.
 
-- **Linux AppImage**: `chmod +x ./T3-Code-*.AppImage && ./T3-Code-*.AppImage` (x86_64 and ARM64). `.deb` self-updates with a password prompt; update AUR packages via your AUR helper (`yay -Syu`).
-- **NixOS / Home Manager**: Add `pkgs.t3code` to `environment.systemPackages` or `home.packages` (`t3code-desktop` launches the app; `t3` is included). Update via Nix rather than the in-app updater.
+On Windows, select a WSL distro from **Settings → Sharing & access** to run agents and projects inside that distro. Install your provider CLIs inside the distro.
 
-### The `t3` command
+## Build from source
 
-The desktop app bundles `t3` and sets it up on first launch (manage anytime under **Settings → About → t3 command**). Use **Add to PATH** if needed, then open a new terminal.
+Follow the [development guide](../operations/00_development.md) to install Vite+ and the Node.js version specified in [package.json](../../package.json).
 
-- **Open a folder in the running desktop app**: Run `t3 app` (or `t3 app ../my-project`) from a terminal, or drag folders from your file manager onto the desktop sidebar.
+```sh
+git clone https://github.com/williamhsu218/w2code.git
+cd w2code
+vp i
+vp run dev --no-seed
+```
 
-### Windows Subsystem for Linux
-
-Select a WSL distro in **Settings → Sharing & access** to run agents and projects inside WSL (install provider CLIs inside that distro). T3 Code manages its own server runtime inside WSL automatically.
+Use `vp run dev:desktop --no-seed` for the desktop development app. To package an installer, run `vp run dist:desktop:win:x64` on Windows or `vp run dist:desktop:dmg:arm64` on Apple silicon. Artifacts are written to `release/`.
 
 ## Mobile app
 
-Install from the [App Store](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code) (QR codes are also in **Settings → About → Mobile app**). The mobile app connects to a server on another machine via [remote access](./remote-access.md).
-
-- Store builds work with both Stable and Nightly servers. Optional Android beta APKs are under [Android beta releases](https://github.com/pingdotgg/t3code/releases?q=android-beta-).
-- If the mobile app crashes on launch, open **Settings → Diagnostics** on the next launch to copy recent startup crash reports.
+Build the [Expo client](https://github.com/williamhsu218/w2code/tree/main/apps/mobile) or [Nitro client](https://github.com/williamhsu218/w2code/tree/main/apps/mobile-nitro) from source. Connect it to your host with a [one-time pairing link](./remote-access.md). If you only need to check a thread from your phone, open your paired host in the phone's browser.
 
 ## Providers
 
-Open **Settings → Providers** (web or desktop), select the environment, and enable the providers you use. Installation and sign-in always happen on the **environment's machine**.
+Open **Settings → Providers** (web or desktop), select the environment, and enable the providers you use. Provider credentials and executables are configured on the **environment's machine**.
 
 | Provider         | Install and authenticate                                                                                                                | Guide                                     |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| **OpenAI API**   | Add **OpenAI API** and use the host's `OPENAI_API_KEY` or a key configured for this provider.                                           | [OpenAI API](./providers-openai-api.md)   |
 | **Codex**        | **Set up** on the Welcome page installs [Codex CLI](https://developers.openai.com/codex/cli) and signs in, or run `codex login`.        | [Codex](./providers-codex.md)             |
 | **Claude**       | **Set up** on the Welcome page installs [Claude Code](https://claude.com/product/claude-code) and signs in, or run `claude auth login`. | [Claude](./providers-claude.md)           |
 | **Grok Build**   | Enable Grok Build and sign in in Settings, or set `CURSOR_API_KEY`.                                                                     | [Grok Build](./providers-grok.md)         |
@@ -99,10 +71,10 @@ Open **Settings → Providers** (web or desktop), select the environment, and en
 
 ### Provider check timeouts
 
-If a working CLI times out during T3 Code's readiness check, increase its probe deadline (in milliseconds) in the server's environment (or systemd override / `service.env`) and restart:
+If a working CLI times out during W2 Code's readiness check, increase its probe deadline (in milliseconds) in the server's environment (or systemd override / `service.env`) and restart:
 
 ```bash
-T3CODE_CODEX_PROBE_TIMEOUT_MS=60000 T3CODE_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serve
+T3CODE_CODEX_PROBE_TIMEOUT_MS=60000 T3CODE_CLAUDE_PROBE_TIMEOUT_MS=60000 w2code serve
 ```
 
 | Provider     | Environment variable                   |
@@ -120,8 +92,8 @@ T3CODE_CODEX_PROBE_TIMEOUT_MS=60000 T3CODE_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serv
 
 ## Next steps
 
-- [User guide index](./README.md): overview of how T3 Code works.
+- [User guide index](./README.md): overview of how W2 Code works.
 - [Working with threads](./thread-sidebar.md): start tasks and organize parallel work.
 - [Permission modes](./permission-modes.md): control when agents ask before acting.
 - [Remote access](./remote-access.md): connect from another device.
-- [Updating T3 Code](./updating.md): keep apps, servers, and providers up to date.
+- [Updating W2 Code](./updating.md): keep apps, servers, and providers up to date.
