@@ -31,6 +31,11 @@ export async function runCliCommand() {
   } else if (command === "__managed-chatgpt-token") {
     const { runManagedChatGptTokenCli } = await import("./cli/managedChatGptToken.ts");
     await runManagedChatGptTokenCli(process.argv.slice(3));
+  } else if (command === "__openai-api-acp") {
+    const { runOpenAiApiWorker } = await import("./provider/OpenAiApiWorker.ts");
+    const sessionDirectory = process.argv[3];
+    if (!sessionDirectory) throw new Error("Missing OpenAI API session directory.");
+    await runOpenAiApiWorker(sessionDirectory);
   } else if (command === "acp-mcp-bridge" || command === "acp-mcp-call") {
     const { runAcpMcpCliFastPath } = await import("./mcp/AcpMcpStdioBridge.ts");
     await runAcpMcpCliFastPath(command, process.argv.slice(3));

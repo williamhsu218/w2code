@@ -467,7 +467,7 @@ export function SourceControlProviderScreen() {
   );
 }
 
-/** Signs an environment in through a forge's own app, such as T3 Code for GitHub. */
+/** Signs an environment in through a forge's own app, such as the GitHub App. */
 function AppSignInRow(props: {
   readonly environment: SettingsTarget;
   readonly definition: SourceControlDefinition;
@@ -570,12 +570,12 @@ function AppSignInRow(props: {
           msg`Signed in. ${{ host: "GitHub" }} requests use the app's higher rate limit, in repositories where the app is installed.`,
         ),
         [
-          { title: m(msg("Install on an organization")) },
+          { title: m(msg("Manage app access")) },
           { title: m(msg("Sign out")), style: "destructive" },
           { title: m(msg("Cancel")), style: "cancel" },
         ],
       ).then((index) => {
-        if (index === 0) openUrl(appSignIn.installUrl);
+        if (index === 0) openUrl(appSignIn.manageAccessUrl);
         else if (index === 1) signOut();
       });
     } else if (pending !== null && pending !== "starting") {

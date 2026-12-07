@@ -42,7 +42,7 @@ import {
   readAntigravityPendingReply,
   readAntigravitySubagentTranscript,
 } from "../../provider/acp/AntigravityChildWork.ts";
-import { readAntigravityClientTextFile } from "../../provider/acp/AntigravityClientFiles.ts";
+import { readWorkspaceClientTextFile } from "../../provider/acp/WorkspaceClientFiles.ts";
 import { watchAntigravityPromptOutcome } from "../../provider/acp/AntigravityTurnOutcome.ts";
 import {
   antigravityApprovalOptions,
@@ -335,7 +335,7 @@ export function makeAntigravityAcpAdapterFlavor(
     runtimeModeForSessionMode: antigravityRuntimeModeForSessionMode,
     clientFileSystem: {
       readTextFile: (request, cwd, extraRoots) =>
-        readAntigravityClientTextFile({
+        readWorkspaceClientTextFile({
           fileSystem: options.fileSystem,
           path: options.path,
           cwd,

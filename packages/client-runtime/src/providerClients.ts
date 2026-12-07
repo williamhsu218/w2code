@@ -3,6 +3,7 @@ import {
   ClaudeSettings,
   CodexSettings,
   isProviderDriverKind,
+  OpenAiApiSettings,
   ProviderDriverKind,
 } from "@t3tools/contracts";
 import { acpRegistryClient } from "@t3tools/provider-acp-registry/client";
@@ -54,6 +55,14 @@ export const providerClients = makeProviderClientRegistry([
     modelFamilies: ["GPT-", "GPT "],
     acpRegistryAgentIds: ["codex-acp"],
     settingsSchema: CodexSettings,
+  },
+  {
+    driverKind: ProviderDriverKind.make("openaiApi"),
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- Provider brand name.
+    label: "OpenAI API",
+    modelFamilies: ["GPT-", "GPT "],
+    settingsSchema: OpenAiApiSettings,
+    hasDefaultInstance: false,
   },
   {
     driverKind: ProviderDriverKind.make("claudeAgent"),

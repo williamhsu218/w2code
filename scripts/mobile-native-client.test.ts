@@ -11,7 +11,7 @@ import { FetchHttpClient } from "effect/http";
 import { NativeClientError, nativeBuildMode, resolveArtifact } from "./mobile-native-client.ts";
 
 const fingerprint = "b".repeat(40);
-// No PATH and no shared cache: a build or Blacksmith dispatch that slips through fails fast.
+// No PATH and no shared cache: a local build that slips through fails fast.
 const isolatedHome = (environment: Record<string, string> = {}, marker = false) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
@@ -64,7 +64,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, FetchHttpClient.la
         );
         assert.instanceOf(error, NativeClientError);
         assert.include(error.message, "never builds one (~/.config/t3-task-cache/remote-only");
-        assert.include(error.message, "bash infra/task-cache/install.sh");
+        assert.include(
+          error.message,
+          "Configure a shared native client cache or allow local builds",
+        );
         assert.include(error.message, "vp run mobile:install android --prepare --abi arm64-v8a");
       }),
     );

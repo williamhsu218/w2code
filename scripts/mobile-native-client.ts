@@ -152,8 +152,11 @@ const clientApps = {
     name: "expo",
     directory: "apps/mobile",
     packageName: "@t3tools/mobile",
-    bundleId: { ios: "com.t3tools.t3code.dev", android: "com.t3tools.t3code.dev" },
-    artifactNames: { ios: "T3CodeDev.app", android: "app-debug.apk" },
+    bundleId: {
+      ios: "io.github.williamhsu218.w2code.dev",
+      android: "io.github.williamhsu218.w2code.dev",
+    },
+    artifactNames: { ios: "W2CodeDev.app", android: "app-debug.apk" },
     variant: "development",
     install: "vp run mobile:install",
     next: "start Metro with vp run dev:client",
@@ -162,7 +165,10 @@ const clientApps = {
     name: "nitro",
     directory: "apps/mobile-nitro",
     packageName: "@t3tools/mobile-nitro",
-    bundleId: { ios: "com.t3tools.nitrotrial.dev", android: "com.t3tools.nitrotrial" },
+    bundleId: {
+      ios: "io.github.williamhsu218.w2code.nitro.dev",
+      android: "io.github.williamhsu218.w2code.nitro",
+    },
     artifactNames: { ios: "ReactNitro.app", android: "app-debug.apk" },
     variant: "nitro-development",
     install: "vp run mobile:install --app nitro",
@@ -500,12 +506,6 @@ const decodeUpload = Schema.decodeUnknownEffect(
   ]),
 );
 const decodePart = Schema.decodeUnknownEffect(Schema.Struct({ etag: Schema.String }));
-const decodeEasBuilds = Schema.decodeUnknownEffect(
-  Schema.fromJsonString(
-    Schema.Array(Schema.Struct({ artifacts: Schema.Struct({ buildUrl: Schema.String }) })),
-  ),
-);
-
 interface RemoteCache {
   readonly url: string;
   readonly telemetry: string;
@@ -513,7 +513,7 @@ interface RemoteCache {
   readonly token: string;
 }
 
-/** The shared task-cache login (infra/task-cache/install.sh) also authorizes native clients. */
+/** A shared native client cache requires explicit configuration and credentials. */
 const remoteCache = Effect.fn("nativeClient.remoteCache")(
   function* (home: string) {
     const environment = yield* HostProcess.Environment;
@@ -708,55 +708,13 @@ const publish = Effect.fn("nativeClient.publish")(function* (staging: string, ta
   yield* fs.rename(staging, target);
 });
 
-const easCli = "eas-cli@25.3.0";
-
-/** Xcode builds iOS locally; without it (Linux, or a Mac with no Xcode) EAS builds in the cloud. */
+/** iOS native builds require Xcode. */
 const hasXcode = Effect.gen(function* () {
   if ((yield* HostProcess.Platform) !== "darwin") return false;
   return yield* command("xcrun", ["--find", "xcodebuild"]).pipe(
     Effect.as(true),
     Effect.orElseSucceed(() => false),
   );
-});
-
-/** Without Xcode, EAS builds the same simulator client from this checkout. */
-const buildIosOnEas = Effect.fn("nativeClient.buildIosOnEas")(function* (staging: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  // Fail before any work when neither builder is available.
-  yield* command("npx", ["-y", easCli, "whoami"]).pipe(
-    Effect.mapError(
-      () =>
-        new NativeClientError({
-          message:
-            "iOS builds need Xcode on macOS, or an EAS login (`npx eas-cli login`, or EXPO_TOKEN) to build in the cloud.",
-        }),
-    ),
-  );
-  yield* Console.error("No Xcode here; building the iOS simulator client on EAS (10-30 min).");
-  const [build] = yield* decodeEasBuilds(
-    yield* command("npx", [
-      "-y",
-      easCli,
-      "build",
-      "--platform",
-      "ios",
-      "--profile",
-      "development-simulator",
-      "--non-interactive",
-      "--wait",
-      "--json",
-    ]),
-  );
-  if (!build) return yield* new NativeClientError({ message: "EAS returned no build." });
-  const archive = path.join(staging, "eas-build.tar.gz");
-  yield* command("curl", ["-fsSL", "--retry", "3", "-o", archive, build.artifacts.buildUrl]);
-  yield* command("tar", ["-xzf", archive, "-C", staging]);
-  yield* fs.remove(archive);
-  const app = (yield* fs.readDirectory(staging)).find((name) => name.endsWith(".app"));
-  if (!app) return yield* new NativeClientError({ message: "The EAS build archive has no .app." });
-  const { ios } = (yield* ClientApp).artifactNames;
-  if (app !== ios) yield* fs.rename(path.join(staging, app), path.join(staging, ios));
 });
 
 const simulatorBuild = [
@@ -785,7 +743,9 @@ const buildExpo = Effect.fn("nativeClient.buildExpo")(function* (
     ["exec", "expo", "prebuild", "--clean", "--platform", platform, "--no-install"],
     true,
   ).pipe(Effect.asVoid);
-  if (platform === "ios" && !(yield* hasXcode)) return yield* buildIosOnEas(staging);
+  if (platform === "ios" && !(yield* hasXcode)) {
+    return yield* new NativeClientError({ message: "Build the iOS client on a Mac with Xcode." });
+  }
   if (platform === "android") {
     yield* prebuildAndroid(app, prebuild);
     const android = path.join(app, "android");
@@ -809,9 +769,9 @@ const buildExpo = Effect.fn("nativeClient.buildExpo")(function* (
     [
       "xcodebuild",
       "-workspace",
-      path.join(app, "ios/T3CodeDev.xcworkspace"),
+      path.join(app, "ios/W2CodeDev.xcworkspace"),
       "-scheme",
-      "T3CodeDev",
+      "W2CodeDev",
       ...simulatorBuild,
       "-derivedDataPath",
       output,
@@ -946,7 +906,7 @@ const remoteOnlyMarker = ".config/t3-task-cache/remote-only";
 export type NativeBuildMode = "default" | "local" | "remote";
 
 /**
- * `remote` never builds on this machine: a cache miss goes to Blacksmith or fails. The marker
+ * `remote` never builds on this machine: a cache miss returns an error. The marker
  * wins over `T3_NATIVE_CLIENT_BUILD=local`, so an agent cannot opt a constrained host back in.
  */
 export const nativeBuildMode = Effect.fn("nativeClient.buildMode")(function* (home: string) {
@@ -966,181 +926,6 @@ export const nativeBuildMode = Effect.fn("nativeClient.buildMode")(function* (ho
   return { mode: "default" as const, reason: "" };
 });
 
-const buildWorkflow = "mobile-dev-client.yml";
-const WorkflowRun = Schema.Struct({
-  displayTitle: Schema.String,
-  status: Schema.String,
-  conclusion: Schema.NullOr(Schema.String),
-  createdAt: Schema.String,
-});
-const decodeWorkflowRuns = Schema.decodeUnknownEffect(
-  Schema.fromJsonString(Schema.Array(WorkflowRun)),
-);
-
-/** The workflow names each run after the client it builds, which is how a waiting machine finds it. */
-export const buildRunTitle = (
-  platform: NativePlatform,
-  abi: string | null,
-  fingerprint: string,
-  app: ClientApp["name"] = "expo",
-) =>
-  `Dev client ${app === "expo" ? "" : `${app} `}${platform}${abi ? ` ${abi}` : ""} ${fingerprint}`;
-
-export type RemoteBuildState = "none" | "running" | "failed" | "succeeded";
-
-/** The newest run with this title that was created at or after `sinceMs`. */
-export const remoteBuildState = (
-  runs: ReadonlyArray<typeof WorkflowRun.Type>,
-  title: string,
-  sinceMs: number,
-): RemoteBuildState => {
-  const run = runs
-    .filter((run) => run.displayTitle === title && Date.parse(run.createdAt) >= sinceMs)
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
-  if (!run) return "none";
-  if (run.status !== "completed") return "running";
-  return run.conclusion === "success" ? "succeeded" : "failed";
-};
-
-const remoteBuildPollMs = 20_000;
-const remoteBuildTimeoutMs = 25 * 60_000;
-/** A run this recent for the same client is joined instead of dispatching a second one. */
-const remoteBuildJoinMs = 30 * 60_000;
-
-/**
- * Build the client for HEAD in the `mobile-dev-client.yml` workflow (Blacksmith runners with warm
- * Gradle and ccache state) and download it from the shared cache. False means no client: no `gh`,
- * no permission to dispatch, HEAD not on GitHub, native edits that HEAD does not have (the
- * workflow rejects a fingerprint it does not compute), or a failed run.
- */
-const buildOnBlacksmith = Effect.fn("nativeClient.buildOnBlacksmith")(
-  function* (
-    remote: RemoteCache,
-    platform: NativePlatform,
-    abi: string | null,
-    fingerprint: string,
-    key: string,
-    directory: string,
-    mode: NativeBuildMode,
-  ) {
-    const environment = yield* HostProcess.Environment;
-    // The workflow itself runs this script: it must build, never dispatch.
-    if (environment.GITHUB_ACTIONS === "true" || mode === "local") return false;
-    if (!(yield* isCommandAvailable("gh"))) {
-      yield* Console.error("gh is not installed, so Blacksmith cannot build this client.");
-      return false;
-    }
-    const repository = environment.T3_NATIVE_CLIENT_REPOSITORY ?? "pingdotgg/t3code";
-    const { repo } = yield* roots;
-    const sha = yield* command("git", ["rev-parse", "HEAD"], false, repo);
-    const pushed = yield* command(
-      "gh",
-      ["api", `repos/${repository}/commits/${sha}`, "--jq", ".sha"],
-      false,
-      repo,
-    ).pipe(
-      Effect.map((found) => found === sha),
-      Effect.orElseSucceed(() => false),
-    );
-    if (!pushed) {
-      yield* Console.error(
-        `HEAD ${sha.slice(0, 10)} is not on GitHub yet, so Blacksmith cannot build it.`,
-      );
-      return false;
-    }
-    const app = (yield* ClientApp).name;
-    const title = buildRunTitle(platform, abi, fingerprint, app);
-    const state = (sinceMs: number) =>
-      command(
-        "gh",
-        [
-          "run",
-          "list",
-          "--repo",
-          repository,
-          "--workflow",
-          buildWorkflow,
-          "--event",
-          "workflow_dispatch",
-          "--limit",
-          "30",
-          "--json",
-          "displayTitle,status,conclusion,createdAt",
-        ],
-        false,
-        repo,
-      ).pipe(
-        Effect.flatMap(decodeWorkflowRuns),
-        Effect.map((runs) => remoteBuildState(runs, title, sinceMs)),
-        // A failed listing says nothing about the build; keep waiting on the cache.
-        Effect.orElseSucceed((): RemoteBuildState => "none"),
-      );
-    const started = yield* Clock.currentTimeMillis;
-    const joined = (yield* state(started - remoteBuildJoinMs)) === "running";
-    if (!joined) {
-      const dispatched = yield* command(
-        "gh",
-        [
-          "workflow",
-          "run",
-          buildWorkflow,
-          "--repo",
-          repository,
-          "--ref",
-          "main",
-          "-f",
-          `ref=${sha}`,
-          "-f",
-          `platform=${platform}`,
-          "-f",
-          `abi=${abi ?? "x86_64"}`,
-          "-f",
-          `fingerprint=${fingerprint}`,
-          // Omitted for the default so a main without this input still builds the Expo client.
-          ...(app === "expo" ? [] : ["-f", `app=${app}`]),
-        ],
-        false,
-        repo,
-      ).pipe(
-        Effect.as(true),
-        Effect.orElseSucceed(() => false),
-      );
-      if (!dispatched) {
-        yield* Console.error(`gh could not start ${buildWorkflow} on ${repository}.`);
-        return false;
-      }
-    }
-    yield* Console.error(
-      `${joined ? "A Blacksmith build of" : "Building"} ${key} ${joined ? "is already running" : "on Blacksmith"}; waiting for it in the shared cache...`,
-    );
-    const since = joined ? started - remoteBuildJoinMs : started - 60_000;
-    const fetched = download(remote, platform, key, directory).pipe(
-      Effect.orElseSucceed(() => false),
-    );
-    while ((yield* Clock.currentTimeMillis) - started < remoteBuildTimeoutMs) {
-      yield* Effect.sleep(remoteBuildPollMs);
-      if (yield* fetched) return true;
-      const now = yield* state(since);
-      if (now === "failed" || (now === "succeeded" && !(yield* fetched))) {
-        yield* Console.error(
-          now === "failed"
-            ? "The Blacksmith build failed (or HEAD lacks this checkout's native edits)."
-            : "The Blacksmith run finished without sharing this client.",
-        );
-        return false;
-      }
-    }
-    yield* Console.error("The Blacksmith build did not finish in time.");
-    return false;
-  },
-  Effect.orElseSucceed(() => false),
-);
-
-/**
- * Local artifact, then the shared cache, then a Blacksmith build when this user can start one,
- * then a build here that is shared back when credentials allow. Remote-only machines stop before
- * the build here.
- */
 export const resolveArtifact = Effect.fn("nativeClient.resolveArtifact")(function* (
   home: string,
   platform: NativePlatform,
@@ -1176,27 +961,11 @@ export const resolveArtifact = Effect.fn("nativeClient.resolveArtifact")(functio
     }
   }
   const { mode, reason } = yield* nativeBuildMode(home);
-  if (
-    remote &&
-    (yield* buildOnBlacksmith(remote, platform, abi, fingerprint, key, directory, mode))
-  ) {
-    yield* prune(path.dirname(directory), fingerprint);
-    return { ...artifact, source: "remote" as const, buildMs: yield* readBuildMs(directory) };
-  }
   if (mode === "remote")
     return yield* new NativeClientError({
       message: [
         `No native client for ${key}, and this machine never builds one (${reason}).`,
-        remote
-          ? "The shared cache missed and Blacksmith did not build it (see above). Next:"
-          : "There is no shared-cache login, so it cannot fetch or request one. Next:",
-        ...(remote
-          ? []
-          : [
-              "  - Log in with bash infra/task-cache/install.sh, and do not set T3_NATIVE_CLIENT_CACHE=off",
-            ]),
-        "  - Push HEAD, including its native changes, to GitHub and run this again",
-        `  - Check that gh is logged in and may run ${buildWorkflow} on GitHub`,
+        "  - Configure a shared native client cache or allow local builds",
         `  - Or build it on a machine that may: ${app.install} ${platform} --prepare${abi ? ` --abi ${abi}` : ""}`,
       ].join("\n"),
     });
@@ -1272,7 +1041,7 @@ const reportTelemetry = Effect.fn("nativeClient.reportTelemetry")(
     if (!remote) return;
     const environment = yield* HostProcess.Environment;
     const recordedAt = yield* Clock.currentTimeMillis;
-    // Same machine label as Vite task reports (infra/task-cache/src/telemetry.ts).
+    // Use a common label for each CI runner.
     const fs = yield* FileSystem.FileSystem;
     const machine = yield* fs.readFileString(`${home}/.agents/MACHINE`).pipe(
       Effect.map((value) => value.trim()),
@@ -1335,7 +1104,7 @@ const installIntoSession = Effect.fn("nativeClient.installIntoSession")(function
   // A session behind a gateway (a device pool) is reachable only with the config that opened it.
   const target = ["--session", session, ...(config ? ["--config", config] : [])];
   // Daemon variables in the shell (a device-pool login) override the config and authenticate
-  // as someone who does not hold this lease; T3 Code's own launcher drops them the same way.
+  // as someone who does not hold this lease; W2 Code's own launcher drops them the same way.
   const agentDeviceEnvironment = config
     ? ["AGENT_DEVICE_DAEMON_BASE_URL", "AGENT_DEVICE_DAEMON_AUTH_TOKEN", "AGENT_DEVICE_CONFIG"]
     : [];
@@ -1397,7 +1166,7 @@ const installIntoSession = Effect.fn("nativeClient.installIntoSession")(function
         ...(app.name === "nitro"
           ? ["--relaunch", ...server.flatMap((argument) => ["--launch-args", argument])]
           : [
-              `t3code-dev://expo-development-client/?url=${url}&disableOnboarding=1&disableFab=1&disableAutoLaunch=1`,
+              `w2code-dev://expo-development-client/?url=${url}&disableOnboarding=1&disableFab=1&disableAutoLaunch=1`,
             ]),
         ...target,
       ],
@@ -1449,7 +1218,7 @@ const main = Command.make(
     ),
     config: Flag.String("config").pipe(
       Flag.withDescription(
-        "With --session, the agent-device config the session was opened with (T3 Code's device_open returns it in targetArgs). Needed for a device pool behind a gateway.",
+        "With --session, the agent-device config the session was opened with (W2 Code's device_open returns it in targetArgs). Needed for a device pool behind a gateway.",
       ),
       Flag.optional,
     ),

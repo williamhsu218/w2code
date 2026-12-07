@@ -85,9 +85,9 @@ const traceStartupFetch: typeof platformFetch = (input, init) => {
   const request =
     endpoint.origin === relayOrigin
       ? path === "/v1/client/dpop-token"
-        ? "T3 Connect DPoP token"
+        ? "managed remote access DPoP token"
         : relayConnectPath.test(path)
-          ? "T3 Connect environment route"
+          ? "managed remote access environment route"
           : undefined
       : tracedConnectionRequests.get(path);
   if (request === undefined) return platformFetch(input, init);
@@ -180,5 +180,5 @@ const layerConnection = Layer.mergeAll(
 
 export const connectionAtomRuntime = Atom.runtime(layerConnection);
 
-/** The relay client alone, for account queries (T3 Connect's registered servers). */
+/** The relay client alone, for account queries (managed remote access's registered servers). */
 export const relayAtomRuntime = Atom.runtime(layerHostWithRelay.pipe(Layer.orDie));

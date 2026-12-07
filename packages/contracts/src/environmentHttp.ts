@@ -528,23 +528,23 @@ export function formatConnectReachable(
   ].join(" · ");
 }
 
-/** Sections of docs/user/t3-connect-troubleshooting.md (GitHub heading anchors). */
-const T3_CONNECT_TROUBLESHOOTING_SECTIONS = [
-  "the-hosts-tunnel-is-offline",
-  "port-7844-is-blocked-on-the-host",
-  "the-tunnel-works-but-t3-code-does-not-answer",
-  "the-t3-connect-address-does-not-resolve-or-answer",
-  "this-device-cant-reach-t3-connect",
-  "sign-in-account-or-link-problems",
-  "the-clock-is-off",
-  "the-host-runs-an-older-t3-code",
-  "t3-connect-returned-an-error",
-] as const;
-export type T3ConnectTroubleshootingSection = (typeof T3_CONNECT_TROUBLESHOOTING_SECTIONS)[number];
+/** Map saved relay diagnostics to the direct-access troubleshooting guide. */
+const DIRECT_ACCESS_GUIDE_ANCHOR = {
+  "the-hosts-tunnel-is-offline": "check-the-host",
+  "port-7844-is-blocked-on-the-host": "check-the-route",
+  "the-tunnel-works-but-t3-code-does-not-answer": "check-the-host",
+  "the-t3-connect-address-does-not-resolve-or-answer": "check-the-route",
+  "this-device-cant-reach-t3-connect": "check-the-route",
+  "sign-in-account-or-link-problems": "pair-again",
+  "the-clock-is-off": "pair-again",
+  "the-host-runs-an-older-t3-code": "check-the-host",
+  "t3-connect-returned-an-error": "pair-again",
+} as const;
+export type T3ConnectTroubleshootingSection = keyof typeof DIRECT_ACCESS_GUIDE_ANCHOR;
 
 /** Clients, the CLI, and server logs link here as "More info". */
 export function t3ConnectTroubleshootingUrl(section: T3ConnectTroubleshootingSection): string {
-  return `https://github.com/pingdotgg/t3code/blob/main/docs/user/t3-connect-troubleshooting.md#${section}`;
+  return `https://github.com/williamhsu218/w2code/blob/main/docs/user/remote-access-troubleshooting.md#${DIRECT_ACCESS_GUIDE_ANCHOR[section]}`;
 }
 
 const REACHABILITY_SECTION = {

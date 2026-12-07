@@ -12,6 +12,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import sharp from "sharp";
 
 import { BRAND_ASSET_PATHS, DEVELOPMENT_PUBLIC_ICON_OVERRIDES } from "./lib/brand-assets.ts";
 import { encodePngIco, readPngDimensions, WINDOWS_ICON_SIZES } from "./lib/icon-export.ts";
@@ -41,7 +42,7 @@ const decodeIconComposerVersion = Schema.decodeUnknownEffect(
   Schema.fromJsonString(IconComposerVersion),
 );
 
-type IconPlatform = "iOS";
+type IconPlatform = "iOS" | "macOS";
 
 interface VariantOutputs {
   readonly ios: string;
@@ -547,6 +548,50 @@ const renderIcon = Effect.fn("iconExport.renderIcon")(function* (
   return buffer;
 });
 
+function insetMacIcon(icon: Buffer) {
+  const canvasSize = 1024;
+  const bodySize = 824;
+  const inset = (canvasSize - bodySize) / 2;
+  const bodyMask = Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="824" height="824"><rect width="824" height="824" rx="184" fill="white"/></svg>',
+  );
+
+  return Effect.tryPromise({
+    try: async () => {
+      const resized = await sharp(icon).resize(bodySize, bodySize).png().toBuffer();
+      const body = await sharp(resized)
+        .composite([{ input: bodyMask, blend: "dest-in" }])
+        .png()
+        .toBuffer();
+      const shadow = await sharp({
+        create: {
+          width: canvasSize,
+          height: canvasSize,
+          channels: 4,
+          background: "transparent",
+        },
+      })
+        .composite([
+          {
+            input: Buffer.from(
+              '<svg xmlns="http://www.w3.org/2000/svg" width="824" height="824"><rect width="824" height="824" rx="184" fill="#000" opacity=".38"/></svg>',
+            ),
+            left: inset,
+            top: inset + 17,
+          },
+        ])
+        .png()
+        .toBuffer();
+      const blurredShadow = await sharp(shadow).blur(28).png().toBuffer();
+      return sharp(blurredShadow)
+        .composite([{ input: body, left: inset, top: inset }])
+        .png()
+        .toBuffer();
+    },
+    catch: (cause) => new IconExportEncodingError({ variant: "macOS", cause }),
+  });
+}
+
 const renderVariant = Effect.fn("iconExport.renderVariant")(function* (
   toolPath: string,
   repositoryRoot: string,
@@ -598,6 +643,7 @@ const renderVariant = Effect.fn("iconExport.renderVariant")(function* (
 
   return new Map<string, Buffer>([
     [variant.outputs.ios, ios],
+    [variant.outputs.macos, yield* render("macOS", 1024).pipe(Effect.flatMap(insetMacIcon))],
     [variant.outputs.universal, ios],
     [variant.outputs.appleTouch, yield* render("iOS", 180)],
     [variant.outputs.webIcon192, yield* render("iOS", 192)],
@@ -743,6 +789,23 @@ export const exportBrandIcons = Effect.fn("exportBrandIcons")(function* (checkOn
       );
     }
     generated.set(override.targetRelativePath, sourceContents);
+  }
+
+  const production = ICON_VARIANTS[2].outputs;
+  const publicIcons = {
+    "apps/docs/public/favicon.ico": production.faviconIco,
+    "apps/docs/public/apple-touch-icon.png": production.appleTouch,
+    "apps/marketing/public/favicon.ico": production.faviconIco,
+    "apps/marketing/public/favicon-16x16.png": production.favicon16,
+    "apps/marketing/public/favicon-32x32.png": production.favicon32,
+    "apps/marketing/public/apple-touch-icon.png": production.appleTouch,
+  };
+  for (const [target, source] of Object.entries(publicIcons)) {
+    const contents = generated.get(source);
+    if (contents === undefined) {
+      return yield* Effect.die(new Error(`Generated production icon is missing: ${source}`));
+    }
+    generated.set(target, contents);
   }
 
   if (checkOnly) {

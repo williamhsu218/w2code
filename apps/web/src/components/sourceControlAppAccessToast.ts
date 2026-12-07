@@ -33,10 +33,10 @@ export async function suggestAppAccessForRemote(
       msg`It isn't installed there, so GitHub requests for ${{ repository: target.input.repository }} use your own login and its lower rate limit.`,
     ),
     actionProps: {
-      children: m(msg("Install")),
+      children: m(msg("Manage app access")),
       onClick: () => {
         toastManager.close(id);
-        window.open(target.appSignIn.installUrl, "_blank", "noopener,noreferrer");
+        window.open(target.appSignIn.manageAccessUrl, "_blank", "noopener,noreferrer");
       },
     },
   });

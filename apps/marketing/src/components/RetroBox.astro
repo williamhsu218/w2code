@@ -7,7 +7,7 @@ interface Props {
 }
 
 const { image, alt, sizes, eager = false } = Astro.props;
-const base = `/95/t3-code-concepts/${image}`;
+const base = `/95/w2-code-icons/${image}`;
 ---
 
 <img
@@ -16,7 +16,7 @@ const base = `/95/t3-code-concepts/${image}`;
   {sizes}
   {alt}
   width="960"
-  height="1200"
+  height="1140"
   loading={eager ? "eager" : "lazy"}
   fetchpriority={eager ? "high" : "auto"}
   decoding="async"
