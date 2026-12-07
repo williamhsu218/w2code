@@ -8,4 +8,4 @@ Open the command palette (`Cmd/Ctrl+K`) and run **Triage an issue**. A no-projec
 
 ## If the app will not open
 
-Check the server status and log paths with `w2code service status`. Include the installed version, steps to reproduce, and relevant log excerpts in a [bug report](https://github.com/williamhsu218/w2code/issues/new/choose).
+Check the server status and log paths with `w2code service status`. Record the installed version, steps to reproduce, and relevant log excerpts. See [background service troubleshooting](./background-service.md#troubleshooting) for the next checks.
