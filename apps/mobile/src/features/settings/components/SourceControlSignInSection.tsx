@@ -26,7 +26,7 @@ const failureMessage = (cause: Cause.Cause<unknown>) => {
 
 const openUrl = (url: string) => void tryOpenExternalUrl(url, "provider-auth");
 
-/** Signs an environment in through a forge's own app, such as T3 Code for GitHub. */
+/** Signs an environment in through a forge's own app, such as the GitHub App. */
 export function AppSignInRow(props: {
   readonly environment: SettingsTarget;
   readonly label: string;
@@ -115,7 +115,7 @@ export function AppSignInRow(props: {
         appSignIn.appName,
         gt`Signed in. ${{ host: "GitHub" }} requests use the app's higher rate limit, in repositories where the app is installed.`,
         [
-          { text: gt`Install on an organization`, onPress: () => openUrl(appSignIn.installUrl) },
+          { text: gt`Manage app access`, onPress: () => openUrl(appSignIn.manageAccessUrl) },
           { text: gt`Sign out`, style: "destructive", onPress: signOut },
           { text: gt`Cancel`, style: "cancel" },
         ],

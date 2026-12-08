@@ -26,7 +26,7 @@ import {
 import * as ModelCatalog from "@t3tools/provider-core/server/ModelCatalog";
 
 const MODEL_MANIFEST_URL =
-  "https://raw.githubusercontent.com/pingdotgg/t3code/main/apps/server/src/provider/model-manifest.json";
+  "https://raw.githubusercontent.com/williamhsu218/w2code/main/apps/server/src/provider/model-manifest.json";
 
 const MANIFEST_TTL_MS = 60 * 60 * 1000;
 
@@ -204,7 +204,7 @@ const BundledOnlyModelManifest: ModelManifest["Service"] = {
   refreshInBackground: Effect.void,
 };
 
-const layerBundledOnly = Layer.succeed(ModelManifest, BundledOnlyModelManifest);
+export const layerBundledOnly = Layer.succeed(ModelManifest, BundledOnlyModelManifest);
 
 export const make = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -1,4 +1,4 @@
-import { ANDROID_PLAY_STORE_URL, IOS_APP_STORE_URL } from "./site";
+import { NITRO_SOURCE_URL, EXPO_SOURCE_URL } from "./site";
 
 export type Platform = { os: "mac" | "win" | "linux" | "ios" | "android"; arch?: "arm64" };
 
@@ -18,7 +18,7 @@ export function detectPlatform(userAgent: string, maxTouchPoints: number): Platf
 }
 
 export function getMobileStoreUrl(platform: Platform): string | null {
-  if (platform.os === "ios") return IOS_APP_STORE_URL;
-  if (platform.os === "android") return ANDROID_PLAY_STORE_URL;
+  if (platform.os === "ios") return EXPO_SOURCE_URL;
+  if (platform.os === "android") return NITRO_SOURCE_URL;
   return null;
 }

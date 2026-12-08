@@ -87,20 +87,17 @@ export function useComposerResume(input: ComposerResumeInput) {
   );
   const isResuming = resumingThreadKeys.has(routeThreadKey);
   const { sendInFlight: sendInFlightRef } = draftSendState(routeThreadKey);
+  const resumeDisabled =
+    !activeThread ||
+    !canResume ||
+    isSendBusy ||
+    isResuming ||
+    isRevertingCheckpoint ||
+    threadDetailLoading ||
+    activeEnvironmentUnavailable;
 
   const onResume = async () => {
-    if (
-      !activeThread ||
-      !canResume ||
-      isSendBusy ||
-      isResuming ||
-      isRevertingCheckpoint ||
-      threadDetailLoading ||
-      activeEnvironmentUnavailable ||
-      sendInFlightRef.current
-    ) {
-      return;
-    }
+    if (resumeDisabled || sendInFlightRef.current) return;
     const threadId = activeThread.id;
     sendInFlightRef.current = true;
     setResumingThreadKeys((current) => new Set(current).add(routeThreadKey));
@@ -166,5 +163,5 @@ export function useComposerResume(input: ComposerResumeInput) {
     });
   };
 
-  return { onResume, isResuming };
+  return { onResume, isResuming, resumeDisabled };
 }

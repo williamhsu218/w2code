@@ -345,9 +345,9 @@ private constructor(
       tag = CUSTOM_TITLE_TAG
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
-      contentDescription = "T3 Code"
+      contentDescription = "W2 Code"
     }
-    val wordmarkId = context.resources.getIdentifier("ic_t3_wordmark", "drawable", context.packageName)
+    val wordmarkId = context.resources.getIdentifier("ic_w2_wordmark", "drawable", context.packageName)
     if (wordmarkId != 0) {
       val mark = ImageView(context).apply {
         setImageResource(wordmarkId)

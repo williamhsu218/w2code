@@ -10,7 +10,7 @@ import { useEnvironmentSettings } from "../hooks/useSettings";
 import { cn } from "../lib/utils";
 import { useEnvironmentQuery } from "../state/query";
 import { sourceControlEnvironment } from "../state/sourceControl";
-import { T3AppIcon } from "./T3AppIcon";
+import { W2AppIcon } from "./W2AppIcon";
 import { InlineButton } from "./ui/button";
 
 /**
@@ -52,7 +52,7 @@ export function SourceControlAppAccessNotice(props: {
         props.className,
       )}
     >
-      <T3AppIcon className="size-4 shrink-0" />
+      <W2AppIcon className="size-4 shrink-0" />
       <p className="min-w-0 flex-1">
         <T>
           <Var>{appSignIn.appName}</Var> isn't installed on{" "}
@@ -64,11 +64,9 @@ export function SourceControlAppAccessNotice(props: {
       </p>
       <InlineButton
         className="shrink-0"
-        render={<a href={appSignIn.installUrl} target="_blank" rel="noreferrer noopener" />}
+        render={<a href={appSignIn.manageAccessUrl} target="_blank" rel="noreferrer noopener" />}
       >
-        <T>
-          Install on <Var>{owner}</Var>
-        </T>
+        <T>Manage app access</T>
         <ExternalLinkIcon aria-hidden className="size-3" />
       </InlineButton>
     </div>

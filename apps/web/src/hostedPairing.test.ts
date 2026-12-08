@@ -23,21 +23,28 @@ describe("hostedPairing", () => {
   });
 
   it("prefers hash tokens so generated hosted links do not put credentials in search params", () => {
-    vi.stubEnv("VITE_HOSTED_APP_URL", "https://preview.t3.codes");
+    vi.stubEnv("VITE_HOSTED_APP_URL", "https://preview.example.com");
 
-    const url = new URL(
-      buildHostedPairingUrl({
-        host: "https://backend.example.com:3773",
-        token: "pairing-token",
-        label: "Workstation",
-      }),
-    );
+    const link = buildHostedPairingUrl({
+      host: "https://backend.example.com:3773",
+      token: "pairing-token",
+      label: "Workstation",
+    });
+    if (link === null) throw new Error("Expected a configured pairing URL");
+    const url = new URL(link);
 
-    expect(url.origin).toBe("https://preview.t3.codes");
+    expect(url.origin).toBe("https://preview.example.com");
     expect(url.pathname).toBe("/pair");
     expect(url.searchParams.get("host")).toBe("https://backend.example.com:3773");
     expect(url.searchParams.get("label")).toBe("Workstation");
     expect(url.searchParams.has("token")).toBe(false);
     expect(url.hash).toBe("#token=pairing-token");
+  });
+
+  it.each(["", "https://app.t3.codes"])("creates no hosted link with origin %j", (origin) => {
+    vi.stubEnv("VITE_HOSTED_APP_URL", origin);
+    expect(
+      buildHostedPairingUrl({ host: "https://backend.example.com", token: "pairing-token" }),
+    ).toBeNull();
   });
 });

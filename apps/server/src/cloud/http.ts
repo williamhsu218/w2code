@@ -174,3 +174,21 @@ export const layer = HttpApiBuilder.group(
       );
   }),
 );
+
+export const layerUnavailable = HttpApiBuilder.group(EnvironmentHttpApi, "connect", (handlers) => {
+  const unavailable = () =>
+    Effect.fail(
+      new EnvironmentHttpForbiddenError({ message: "Managed cloud relay is unavailable." }),
+    );
+
+  return handlers
+    .handle("linkProof", unavailable)
+    .handle("relayConfig", unavailable)
+    .handle("linkState", unavailable)
+    .handle("checkReachability", unavailable)
+    .handle("unlink", unavailable)
+    .handle("preferences", unavailable)
+    .handle("liveActivityPreference", unavailable)
+    .handle("health", unavailable)
+    .handle("t3MintCredential", unavailable);
+});

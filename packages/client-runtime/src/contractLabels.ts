@@ -13,6 +13,7 @@ import {
   type ProviderRuntimeModeLimit,
   RUN_STOPPED_BY_PROVIDER_REASON,
   RUN_STOPPED_BY_USER_REASON,
+  RUN_TOOL_CALL_LIMIT_REACHED_REASON,
   type RuntimeMode,
   type WorktreeSetupStageId,
   worktreeSetupStageLabel as contractsWorktreeSetupStageLabel,
@@ -40,6 +41,7 @@ export function worktreeSetupStageLabel(id: WorktreeSetupStageId, resolve: M = m
 const RUN_STOP_REASON_LABELS: Readonly<Record<string, string>> = {
   [RUN_STOPPED_BY_USER_REASON]: msg("Stopped by user"),
   [RUN_STOPPED_BY_PROVIDER_REASON]: msg("Stopped by the provider"),
+  [RUN_TOOL_CALL_LIMIT_REACHED_REASON]: msg("Tool call limit reached"),
 };
 
 export function runStopReasonLabel(reason: string, resolve: M = mFallback): string {
@@ -75,13 +77,13 @@ export function projectCloneProgressSummary(
 
 /** @public */
 export function managedUpdatesMessage(organization: string, resolve: M = mFallback): string {
-  return resolve(msg`${{ organization }} manages T3 Code updates.`);
+  return resolve(msg`${{ organization }} manages W2 Code updates.`);
 }
 
 /** @public */
 export function managedNightlyDeniedMessage(organization: string, resolve: M = mFallback): string {
   return resolve(
-    msg`${{ organization }} manages T3 Code updates. Only stable releases can be installed.`,
+    msg`${{ organization }} manages W2 Code updates. Only stable releases can be installed.`,
   );
 }
 
@@ -215,7 +217,7 @@ const BROWSER_IMPORT_FAILURE_MESSAGES: Record<BrowserImportFailureReason, string
     "No encryption key in your Keychain. Sign in to that browser once, then retry.",
   ),
   needsFullDiskAccess: msg(
-    "Give T3 Code Full Disk Access in System Settings → Privacy & Security, then retry.",
+    "Give W2 Code Full Disk Access in System Settings → Privacy & Security, then retry.",
   ),
   browserRunning: msg("Quit the browser first so its cookie database can be read."),
   unsupportedPlatform: msg("Importing from this browser isn't possible on this platform."),

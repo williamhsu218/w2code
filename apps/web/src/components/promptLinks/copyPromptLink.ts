@@ -40,7 +40,12 @@ export function promptLinkFor(
   const trimmed = isAttachmentOnlyBootstrapPrompt(prompt) ? "" : trimMessageText(prompt);
   if (trimmed.length > PROMPT_LINK_MAX_PROMPT_LENGTH) return null;
   if (sanitizeLinkedPrompt(trimmed).text.length === 0) return null;
-  return buildNewThreadLink({ prompt: trimmed, ...context, origin: configuredHostedAppUrl() });
+  const origin =
+    configuredHostedAppUrl() ??
+    (typeof window !== "undefined" && /^https?:$/.test(window.location.protocol)
+      ? window.location.origin
+      : undefined);
+  return buildNewThreadLink({ prompt: trimmed, ...context, origin });
 }
 
 export function promptLinkRepositoryOf(

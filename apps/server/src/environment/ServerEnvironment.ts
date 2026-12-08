@@ -21,7 +21,6 @@ import packageJson from "../../package.json" with { type: "json" };
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { resolveServerInstallation } from "../cli/invocation.ts";
 import { readAlwaysOn } from "../cloud/alwaysOn.ts";
-import { readAgentActivityPublishingActive } from "../cloud/config.ts";
 import { resolveServerSelfUpdateCapability } from "../cloud/selfUpdate.ts";
 import { resolveServiceLauncherMode } from "../cloud/serviceLauncherClient.ts";
 import * as ServerConfig from "../config.ts";
@@ -290,11 +289,9 @@ export const make = Effect.gen(function* () {
       projectOrganization: true,
       ignoredFileListing: true,
       ignoredFileSearch: true,
-      triage: true,
       oneTimeSchedules: true,
       freshContext: true,
       scheduledTaskThreadModes: true,
-      npmReleaseLookup: true,
       voiceTranscription: isSpeechPlatformSupported(hostPlatform, hostArchitecture, hostLibc),
       cloudVoiceTranscription: true,
       ...(serverSelfUpdate === null ? {} : { serverSelfUpdate }),
@@ -314,7 +311,6 @@ export const make = Effect.gen(function* () {
       threadImport: true,
       mcpApprovalCodes: true,
       peerLinkPairingCodes: true,
-      mcpHostedApproval: true,
       shellThreadFamilies: true,
       shellOlderSettled: true,
       htmlPreviewTheme: true,
@@ -323,12 +319,11 @@ export const make = Effect.gen(function* () {
     },
   };
 
-  // Publishing opt-in, relay links and uptime change at runtime (also from the `t3 connect` CLI),
-  // so they are read per request. The descriptor is the clients' liveness probe: when file I/O
+  // Uptime settings can change at runtime, so they are read per request. When file I/O
   // stalls, answer with the last values read and keep one shared read in flight instead of hanging.
   const scope = yield* Effect.scope;
   const readRuntimeFields = Effect.all({
-    agentActivityPublishing: readAgentActivityPublishingActive(secrets),
+    agentActivityPublishing: Effect.succeed(false),
     alwaysOn: readAlwaysOn(secrets),
   });
   type RuntimeFields = Effect.Success<typeof readRuntimeFields>;

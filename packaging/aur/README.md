@@ -1,17 +1,14 @@
 # AUR packaging
 
-This directory maintains the [`t3code-bin`](https://aur.archlinux.org/packages/t3code-bin) and
-[`t3code-nightly-bin`](https://aur.archlinux.org/packages/t3code-nightly-bin) packages. Both
-repackage the official x86_64 and ARM64 AppImages from GitHub Releases.
+This directory contains the `w2code-bin` and `w2code-nightly-bin` package recipes. Both
+repackage the x86_64 and ARM64 AppImages from [W2 Code releases](https://github.com/williamhsu218/w2code/releases).
 
 ## Publishing
 
-The release workflow calls `.github/workflows/publish-aur.yml` after publishing a GitHub release;
-the workflow can also be run manually for a specific tag. It selects the stable or nightly
-package, then updates its version and both architectures' asset names and checksums, builds it
-for the host architecture, regenerates `.SRCINFO`, and pushes it to the AUR.
+The release script selects the stable or nightly package for the specified tag, updates both
+architectures' checksums, builds for the host architecture, and regenerates `.SRCINFO`.
 
-To validate a release on Arch Linux:
+Validate a release on Arch Linux with:
 
 ```bash
 sudo pacman -Syu --needed base-devel github-cli jq namcap

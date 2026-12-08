@@ -9,7 +9,6 @@ import {
   ManagedRelay,
   managedRelaySessionAtom,
   readManagedRelaySnapshotState,
-  setManagedRelaySession,
 } from "@t3tools/client-runtime/relay";
 import { createRelayEnvironmentDiscoveryAtoms } from "@t3tools/client-runtime/state/relay";
 import {
@@ -20,19 +19,11 @@ import {
 import type { EnvironmentId } from "@t3tools/contracts";
 import type { RelayHostRequest } from "@t3tools/contracts/relay";
 import { useAtomValue } from "@effect/atom-react";
-import { T3Clerk } from "app-t3clerk";
 import * as Effect from "effect/Effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import type { ViewController } from "nitro-ui-renderer";
 
-import {
-  setPushRegistrationSession,
-  unregisterPushDevice,
-} from "../features/notifications/pushRegistration.ts";
-import { CLERK_PUBLISHABLE_KEY, CLERK_RELAY_JWT_TEMPLATE } from "../cloud/config.ts";
 import { connectionAtomRuntime, relayAtomRuntime } from "../connection/runtime.ts";
-import { onAppStateChange } from "../platform/deviceSignals.ts";
-import { markStartupPhase } from "../platform/startupTrace.ts";
 import { environmentCatalog } from "./environments.ts";
 import { appAtomRegistry } from "./registry.ts";
 
@@ -41,7 +32,7 @@ export interface CloudAccount {
   readonly email: string | null;
 }
 
-/** The signed-in T3 Connect account, or `null`. Read with `useAtomValue`. */
+/** The signed-in managed remote access account, or `null`. Read with `useAtomValue`. */
 export const cloudAccountAtom = Atom.make<CloudAccount | null>(null).pipe(
   Atom.keepAlive,
   Atom.withLabel("nitro:cloud-account"),
@@ -63,13 +54,12 @@ export const availableRelayEnvironmentsAtom = Atom.make((get) => {
   );
 }).pipe(Atom.withLabel("nitro:available-relay-environments"));
 
-/** False until Clerk has loaded the stored client, like Clerk's `isLoaded`. */
-export const cloudAccountLoadedAtom = Atom.make(false).pipe(
+export const cloudAccountLoadedAtom = Atom.make(true).pipe(
   Atom.keepAlive,
   Atom.withLabel("nitro:cloud-account-loaded"),
 );
 
-/** The account's registered servers, for the T3 Connect profile page. */
+/** The account's registered servers, for the managed remote access profile page. */
 export const managedRelayQueries = createManagedRelayQueryManager(relayAtomRuntime, {
   onHostLinked: (registry) =>
     void runAtomCommand(registry, relayEnvironmentDiscovery.refreshAfterMutation, undefined),
@@ -111,101 +101,12 @@ export function useManagedRelayHostRequests() {
   };
 }
 
-let clerk: T3Clerk | undefined;
-const nativeClerk = () => (clerk ??= new T3Clerk());
-
-let started: Promise<void> | undefined;
-let retryOnActiveInstalled = false;
-
-function ensureRetryOnActive(): void {
-  if (retryOnActiveInstalled) return;
-  retryOnActiveInstalled = true;
-  onAppStateChange((state) => {
-    if (state === "active" && !appAtomRegistry.get(cloudAccountLoadedAtom)) {
-      void startCloudAccount().catch(() => undefined);
-    }
-  });
-}
-
-const readRelayClerkToken = async () => {
-  markStartupPhase("Clerk relay token started");
-  try {
-    return (await nativeClerk().getToken(CLERK_RELAY_JWT_TEMPLATE)) ?? null;
-  } finally {
-    markStartupPhase("Clerk relay token finished");
-  }
-};
-
-function activate(): void {
-  const user = nativeClerk().getUser();
-  if (user === undefined) {
-    deactivate();
-    return;
-  }
-  setManagedRelaySession(appAtomRegistry, {
-    accountId: user.id,
-    readClerkToken: readRelayClerkToken,
-  });
-  const managedSession = appAtomRegistry.get(managedRelaySessionAtom);
-  setPushRegistrationSession(
-    managedSession && {
-      accountId: managedSession.accountId,
-      readClerkToken: () => Effect.runPromise(managedSession.readClerkToken()),
-    },
-  );
-  appAtomRegistry.set(cloudAccountAtom, { userId: user.id, email: user.primaryEmail ?? null });
-}
-
-function deactivate(): void {
-  setPushRegistrationSession(null);
-  setManagedRelaySession(appAtomRegistry, null);
-  appAtomRegistry.set(cloudAccountAtom, null);
-}
-
-function restoreClerkSession(): Promise<void> {
-  markStartupPhase("Clerk restore started");
-  return nativeClerk()
-    .configure(CLERK_PUBLISHABLE_KEY)
-    .finally(() => markStartupPhase("Clerk restore finished"));
-}
-
-/** Configures Clerk and restores a stored session. Call once at app start; later calls share it. */
-export function startCloudAccount(): Promise<void> {
-  ensureRetryOnActive();
-  started ??= restoreClerkSession()
-    .then(() => {
-      activate();
-      appAtomRegistry.set(cloudAccountLoadedAtom, true);
-    })
-    .catch((error: unknown) => {
-      started = undefined;
-      throw error;
-    });
-  return started;
-}
-
-/**
- * Presents the T3 Account sheet (Clerk's sign-in, then its profile with `connectPage` as the
- * "T3 Connect" page). Signing out from the profile drops this device's relay state too.
- * `onAccountSignedIn` runs once the sheet closes on an account that signed in while it was open.
- */
 export async function presentCloudAccount(
-  connectPage: ViewController,
-  onAccountSignedIn?: (accountId: string) => void,
+  _connectPage: ViewController,
+  _onAccountSignedIn?: (accountId: string) => void,
   onDismiss?: () => void,
 ): Promise<void> {
-  await startCloudAccount();
-  const before = appAtomRegistry.get(cloudAccountAtom)?.userId ?? null;
-  nativeClerk().presentAccount(
-    connectPage,
-    activate,
-    () => void signOutOfConnect().catch(() => undefined),
-    () => {
-      onDismiss?.();
-      const after = appAtomRegistry.get(cloudAccountAtom)?.userId ?? null;
-      if (after !== null && after !== before) onAccountSignedIn?.(after);
-    },
-  );
+  onDismiss?.();
 }
 
 const resetRelayTokenCache = createRuntimeCommand(connectionAtomRuntime, {
@@ -214,16 +115,12 @@ const resetRelayTokenCache = createRuntimeCommand(connectionAtomRuntime, {
     ManagedRelay.ManagedRelayClient.pipe(Effect.flatMap((client) => client.resetTokenCache)),
 });
 
-/** Drops relay environments and relay tokens locally, then ends the Clerk session. */
+/** Drops cached managed environments and tokens from this device. */
 export async function signOutOfConnect(): Promise<void> {
-  // Before the session ends, so the relay stops pushing to this device.
-  await unregisterPushDevice(readRelayClerkToken).catch(() => undefined);
-  deactivate();
   for (const command of [environmentCatalog.removeRelayEnvironments, resetRelayTokenCache]) {
     const result = await runAtomCommand(appAtomRegistry, command, undefined);
     if (result._tag !== "Success") throw squashAtomCommandFailure(result);
   }
-  await nativeClerk().signOut();
 }
 
 /** Adds a discovered relay environment to this device's catalog. */

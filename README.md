@@ -1,7 +1,5 @@
 # W2 Code
 
-以下文档适用于已安装的 W2 Code。此仓库的默认分支正在同步源码。
-
 <img src="./assets/prod/w2-web-icon-192x192.png" width="80" height="80" alt="W2 Code 图标" />
 
 W2 Code 把编码助手、项目文件和终端放在一个工作台里。助手在你自己的电脑或服务器上运行，你可以从桌面、浏览器或移动端接入。
@@ -13,7 +11,7 @@ W2 Code 把编码助手、项目文件和终端放在一个工作台里。助手
 
 ## 从源码运行
 
-源码同步完成后，安装 [Vite+](https://viteplus.dev/guide/)，它会使用 [项目指定版本的 Node.js](./package.json)。然后运行以下命令。
+安装 [Vite+](https://viteplus.dev/guide/)，它会使用 [项目指定版本的 Node.js](./package.json)。然后运行以下命令。
 
 ```bash
 git clone https://github.com/williamhsu218/w2code.git

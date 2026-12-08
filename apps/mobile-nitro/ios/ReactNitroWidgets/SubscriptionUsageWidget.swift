@@ -75,7 +75,7 @@ struct SubscriptionUsageTimelineProvider: AppIntentTimelineProvider {
     ).sorted()
 
     let dates = [nowMs] + deadlines
-    let refreshLabel = payload.text?.refresh ?? "Open T3 to refresh"
+    let refreshLabel = payload.text?.refresh ?? "Open W2 Code to refresh"
     let entries = dates.map { timestampMs -> SubscriptionUsageEntry in
       var entryPayload = payload
       entryPayload.providers = payload.providers.map { provider in
@@ -155,29 +155,29 @@ private struct SubscriptionUsageWidgetView: View {
       ?? Color(hex: appearance == .light ? "#dc2626" : "#fca5a5")
 
     let text = props?.text
-    let refreshText = text?.refresh ?? "Open T3 to refresh"
+    let refreshText = text?.refresh ?? "Open W2 Code to refresh"
     let noSessionText = text?.noSessionLimit ?? "No session limit reported"
     let noWeeklyText = text?.noWeeklyLimit ?? "No weekly limit reported"
     let subscriptionRemainingText = text?.subscriptionRemaining ?? "Subscription remaining"
     let percentLeftTemplate = text?.percentLeft ?? "{remaining}% left"
     let notApplicableText = text?.notApplicable ?? "N/A"
-    let openAppText = text?.openApp ?? "Open T3"
+    let openAppText = text?.openApp ?? "Open W2 Code"
     let noLimitsText = text?.noLimits ?? "No subscription limits available."
     let asOfTemplate = text?.asOf ?? "As of {time}"
-    let tapToConnectText = text?.tapToConnect ?? "Tap to connect in T3"
+    let tapToConnectText = text?.tapToConnect ?? "Tap to connect in W2 Code"
     let moreInApp = text?.moreInApp ?? [:]
 
     let providers = props?.providers ?? [
       SubscriptionUsageProvider(
         name: "Codex",
-        detail: "Open T3 to connect",
+        detail: "Open W2 Code to connect",
         windows: [],
         expiresAt: 0,
         totalWindows: 0
       ),
       SubscriptionUsageProvider(
         name: "Claude",
-        detail: "Open T3 to connect",
+        detail: "Open W2 Code to connect",
         windows: [],
         expiresAt: 0,
         totalWindows: 0

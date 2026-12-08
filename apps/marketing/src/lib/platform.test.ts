@@ -1,7 +1,7 @@
 import { expect, it } from "vite-plus/test";
 
 import { detectPlatform, getMobileStoreUrl } from "./platform";
-import { ANDROID_PLAY_STORE_URL, IOS_APP_STORE_URL } from "./site";
+import { NITRO_SOURCE_URL, EXPO_SOURCE_URL } from "./site";
 
 it.each([
   {
@@ -11,7 +11,7 @@ it.each([
       "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36",
     maxTouchPoints: 5,
     os: "android",
-    storeUrl: ANDROID_PLAY_STORE_URL,
+    storeUrl: NITRO_SOURCE_URL,
   },
   {
     // iPad Safari sends a desktop Mac user agent by default.
@@ -20,7 +20,7 @@ it.each([
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 Version/18.6 Safari/605.1.15",
     maxTouchPoints: 5,
     os: "ios",
-    storeUrl: IOS_APP_STORE_URL,
+    storeUrl: EXPO_SOURCE_URL,
   },
   {
     name: "macOS",

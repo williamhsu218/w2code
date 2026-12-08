@@ -36,8 +36,8 @@ export async function suggestAppAccessForRemote(
     [
       { text: m(msg("Not now")), style: "cancel" },
       {
-        text: m(msg({ context: "verb, installs the GitHub app" })`Install`),
-        onPress: () => void tryOpenExternalUrl(target.appSignIn.installUrl, "provider-auth"),
+        text: m(msg("Manage app access")),
+        onPress: () => void tryOpenExternalUrl(target.appSignIn.manageAccessUrl, "provider-auth"),
       },
     ],
   );

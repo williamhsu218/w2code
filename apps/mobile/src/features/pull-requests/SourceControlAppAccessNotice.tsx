@@ -54,12 +54,10 @@ export function SourceControlAppAccessNotice(props: {
       </Text>
       <Pressable
         accessibilityRole="link"
-        onPress={() => void tryOpenExternalUrl(appSignIn.installUrl, "provider-auth")}
+        onPress={() => void tryOpenExternalUrl(appSignIn.manageAccessUrl, "provider-auth")}
       >
         <Text className="text-sm font-t3-bold text-foreground">
-          <T>
-            Install on <Var>{owner}</Var>
-          </T>
+          <T>Manage app access</T>
         </Text>
       </Pressable>
     </View>

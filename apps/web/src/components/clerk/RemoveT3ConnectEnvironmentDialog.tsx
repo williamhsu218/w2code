@@ -48,10 +48,10 @@ export function RemoveT3ConnectEnvironmentDialog({
         openAccountPage();
       }}
     >
-      <T>T3 Connect settings</T>
+      <T>managed remote access settings</T>
     </InlineButton>
   ) : (
-    gt`T3 Connect settings`
+    gt`managed remote access settings`
   );
 
   return (
@@ -75,15 +75,15 @@ export function RemoveT3ConnectEnvironmentDialog({
             <AlertDialogDescription>
               {shown.registration === "registered" ? (
                 <T>
-                  It stays on your T3 Connect account and keeps its host space. Deregister it in{" "}
-                  <Var>{accountPageLink}</Var> to free it.
+                  It stays on your managed remote access account and keeps its host space.
+                  Deregister it in <Var>{accountPageLink}</Var> to free it.
                 </T>
               ) : shown.registration === "unregistered" ? (
-                gt`It's no longer on your T3 Connect account.`
+                gt`It's no longer on your managed remote access account.`
               ) : (
                 <T>
-                  This doesn't change your T3 Connect account. To deregister it there, use{" "}
-                  <Var>{accountPageLink}</Var>.
+                  This doesn't change your managed remote access account. To deregister it there,
+                  use <Var>{accountPageLink}</Var>.
                 </T>
               )}
             </AlertDialogDescription>

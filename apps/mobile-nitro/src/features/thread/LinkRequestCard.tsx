@@ -607,7 +607,7 @@ function MachineRow(props: {
     : machine.connected
       ? undefined
       : machine.connectOnly
-        ? "T3 Connect"
+        ? "managed remote access"
         : m(msg("Not connected"));
   return (
     <ChoiceRow

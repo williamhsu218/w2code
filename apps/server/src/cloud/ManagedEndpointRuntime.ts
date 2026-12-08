@@ -1031,3 +1031,22 @@ export const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(CloudManagedEndpointRuntime, make);
+
+export const layerDisabled = Layer.succeed(CloudManagedEndpointRuntime, {
+  applyConfig: Effect.fn("CloudManagedEndpointRuntime.disabled.applyConfig")(() =>
+    Effect.succeed({ status: "disabled" as const }),
+  ),
+  inspectConnector: Effect.succeed(null),
+  readinessChanged: Stream.empty,
+  recoveryRequests: Stream.empty,
+  requestRecovery: Effect.fn("CloudManagedEndpointRuntime.disabled.requestRecovery")(
+    () => Effect.void,
+  ),
+  restartConnector: Effect.fn("CloudManagedEndpointRuntime.disabled.restartConnector")(() =>
+    Effect.succeed(false),
+  ),
+  tunnelConnected: Stream.empty,
+  withLinkStateLock: Effect.fn("CloudManagedEndpointRuntime.disabled.withLinkStateLock")(
+    <A, E, R>(effect: Effect.Effect<A, E, R>) => effect,
+  ),
+});

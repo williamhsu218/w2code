@@ -100,7 +100,7 @@ export interface McpClientSession {
   readonly sessionId: AuthSessionId;
   readonly label: string;
   readonly access: AuthMcpClientAccess;
-  /** Another T3 Code environment's link, whose work here stays within it. */
+  /** Another W2 Code environment's link, whose work here stays within it. */
   readonly peerLink: boolean;
   /** When a peer link's session ends unless it is used again; the linking side keeps this. */
   readonly linkExpiresAt?: DateTime.Utc;
@@ -110,7 +110,7 @@ export interface McpClientSession {
 export const clientSessionLabel = (client: AuthClientMetadata | undefined): string =>
   client?.label ??
   ([client?.browser, client?.os].filter((part) => part !== undefined).join(" on ") ||
-    "T3 Code client");
+    "W2 Code client");
 
 export interface AuthenticatedSession {
   readonly sessionId: AuthSessionId;
@@ -819,7 +819,9 @@ function isBrowserOriginAllowed(
 }
 
 /** @public */
-export const make = Effect.gen(function* () {
+const makeWithManagedRelay = Effect.fn("makeWithManagedRelay")(function* (
+  allowManagedRelay: boolean,
+) {
   const policy = yield* EnvironmentAuthPolicy.EnvironmentAuthPolicy;
   const bootstrapCredentials = yield* PairingGrantStore.PairingGrantStore;
   const sessions = yield* SessionStore.SessionStore;
@@ -829,6 +831,15 @@ export const make = Effect.gen(function* () {
   const config = yield* ServerConfig.ServerConfig;
   const managedPolicy = yield* ManagedPolicy.ManagedPolicy;
   const devAuth = resolveReusableDevAuth(config);
+
+  const rejectManagedRelay = <A extends { readonly subject: string }>(session: A) =>
+    allowManagedRelay || session.subject !== CLOUD_CONNECT_SUBJECT
+      ? Effect.succeed(session)
+      : Effect.fail(
+          new ServerAuthInvalidCredentialError({
+            diagnostic: "Managed cloud relay credentials are unavailable.",
+          }),
+        );
 
   const authenticateToken = (
     token: string,
@@ -848,6 +859,7 @@ export const make = Effect.gen(function* () {
       ),
       mapSessionVerificationErrors,
       Effect.flatMap(rejectMcpClientAudience),
+      Effect.flatMap(rejectManagedRelay),
       Effect.map((session) => ({
         sessionId: session.sessionId,
         subject: session.subject,
@@ -1014,7 +1026,7 @@ export const make = Effect.gen(function* () {
           );
     const grant = yield* bootstrapCredentials
       .consume(credential)
-      .pipe(Effect.mapError(toBootstrapExchangeError));
+      .pipe(Effect.mapError(toBootstrapExchangeError), Effect.flatMap(rejectManagedRelay));
     const session = yield* issueUnlessOthersRevokedSince(
       revocationsAtStart,
       sessions
@@ -1082,6 +1094,7 @@ export const make = Effect.gen(function* () {
               ? cause
               : toBootstrapExchangeError(cause),
         ),
+        Effect.flatMap(rejectManagedRelay),
       );
     }
     return sessions.verify(credential).pipe(
@@ -1862,11 +1875,17 @@ const revokePairedClientsThePolicyDisallows = Effect.fn(
   }
 });
 
-export const layer = Layer.effect(EnvironmentAuth, make).pipe(
-  Layer.provideMerge(PairingGrantStore.layer),
-  Layer.provideMerge(SessionStore.layer),
-  Layer.provideMerge(EnvironmentAuthPolicy.layer),
-);
+export const make = makeWithManagedRelay(true);
+
+const layerWithManagedRelay = (allowManagedRelay: boolean) =>
+  Layer.effect(EnvironmentAuth, makeWithManagedRelay(allowManagedRelay)).pipe(
+    Layer.provideMerge(PairingGrantStore.layer),
+    Layer.provideMerge(SessionStore.layer),
+    Layer.provideMerge(EnvironmentAuthPolicy.layer),
+  );
+
+export const layer = layerWithManagedRelay(true);
+export const layerDirectOnly = layerWithManagedRelay(false);
 
 const layerStorage = Layer.mergeAll(ServerSecretStore.layer, SqlitePersistence.layerCliConfig);
 

@@ -7,3 +7,5 @@ The OpenAI API provider lists models available to your OpenAI API project and st
 3. Save the provider and select a model from it in the chat composer.
 
 Open the model picker to select **Thinking effort** on models that support it. **Default** uses the model's API default. Review which environment is selected when adding a key or starting a chat from a remote client.
+
+After 32 rounds of project tool calls, W2 Code pauses and summarizes its progress. Choose **Continue execution** to give the agent another 32 rounds in the same conversation.

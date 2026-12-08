@@ -31,6 +31,7 @@ import {
   type RuntimeMode,
   mcpServerVariableRecord,
   type ResolvedMcpServer,
+  RUN_TOOL_CALL_LIMIT_REACHED_REASON,
   type RuntimeRequestId,
   type ThreadTokenUsageSnapshot,
   type ThreadId,
@@ -464,6 +465,8 @@ export interface AcpAdapterV2Flavor {
     readonly promptCapabilities: EffectAcpSchema.AgentCapabilities["promptCapabilities"];
   }) => Effect.Effect<ReadonlyArray<EffectAcpSchema.ContentBlock>, EffectAcpErrors.AcpError>;
   readonly promptFailure?: (cause: unknown) => OrchestrationV2ProviderFailure;
+  /** This driver saves its progress before reporting a resumable max_turn_requests stop. */
+  readonly toolCallLimit?: number;
   /** The flavor's runtime refuses a version the policy rates broken when it starts. */
   readonly checksVersionAtHandshake?: boolean;
   /**
@@ -7428,6 +7431,8 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           error: EffectAcpSchema.PromptResponse["error"],
         ) => {
           if (stopReason === "error") return idleErrorFailure(error);
+          if (stopReason === "max_turn_requests" && flavor.toolCallLimit !== undefined)
+            return undefined;
           const message = acpUnfinishedStopMessage(stopReason);
           return message === undefined
             ? undefined
@@ -7454,14 +7459,19 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             ? undefined
             : stopReasonFailure(work.stopReason, work.error);
           if (failure !== undefined) yield* terminalizeOpenForegroundTools(context, "failed");
+          const toolCallLimitReached =
+            work.stopReason === "max_turn_requests" ? flavor.toolCallLimit : undefined;
           yield* finalizeTurn(
             context,
             failure !== undefined
               ? "failed"
-              : work.stopReason === "cancelled"
-                ? "cancelled"
-                : "completed",
+              : toolCallLimitReached !== undefined
+                ? "interrupted"
+                : work.stopReason === "cancelled"
+                  ? "cancelled"
+                  : "completed",
             failure,
+            { toolCallLimitReached },
           );
         });
 
@@ -10526,6 +10536,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           options?: {
             readonly childTurnsContinue?: boolean;
             readonly threadDisposition?: "reusable" | "broken";
+            readonly toolCallLimitReached?: number | undefined;
           },
         ): Effect.fn.Return<void> {
           if (context.finalized) return;
@@ -10628,7 +10639,14 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             flavor.executedModel === undefined
               ? undefined
               : yield* flavor.executedModel(context.nativeThreadId);
-          const settledTurn = providerTurnPayload(context, settledStatus, now);
+          const toolCallLimitReached =
+            settledStatus === "interrupted" && !context.interrupted
+              ? options?.toolCallLimitReached
+              : undefined;
+          const settledTurn = {
+            ...providerTurnPayload(context, settledStatus, now),
+            ...(toolCallLimitReached === undefined ? {} : { toolCallLimitReached }),
+          };
           const turn: OrchestrationV2ProviderTurn =
             executedModel === undefined
               ? settledTurn
@@ -10710,6 +10728,9 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                   runOrdinal: context.input.runOrdinal,
                   status: settledStatus,
                   failure: null,
+                  ...(toolCallLimitReached === undefined
+                    ? {}
+                    : { reason: RUN_TOOL_CALL_LIMIT_REACHED_REASON }),
                   threadDisposition,
                 },
           );
@@ -10892,7 +10913,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                 recorded?.failure ??
                   makeProviderFailure({
                     class: "provider_error",
-                    message: `${flavor.runtimeHarness ?? driver} sent nothing for ${minutes} ${minutes === 1 ? "minute" : "minutes"}, so T3 Code stopped the turn and restarted the agent. Send a message to continue.`,
+                    message: `${flavor.runtimeHarness ?? driver} sent nothing for ${minutes} ${minutes === 1 ? "minute" : "minutes"}, so W2 Code stopped the turn and restarted the agent. Send a message to continue.`,
                   }),
                 recorded === undefined
                   ? undefined
@@ -11325,14 +11346,18 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                     (context.interrupted
                       ? undefined
                       : stopReasonFailure(result.stopReason, result.error));
+                  const toolCallLimitReached =
+                    result.stopReason === "max_turn_requests" ? flavor.toolCallLimit : undefined;
                   const status =
                     failure !== undefined
                       ? "failed"
-                      : result.stopReason === "cancelled"
-                        ? context.interrupted
-                          ? "interrupted"
-                          : "cancelled"
-                        : "completed";
+                      : toolCallLimitReached !== undefined
+                        ? "interrupted"
+                        : result.stopReason === "cancelled"
+                          ? context.interrupted
+                            ? "interrupted"
+                            : "cancelled"
+                          : "completed";
                   if (defersFinalizeForBackgroundWork && !context.interrupted) {
                     context.promptSettled = true;
                     context.promptSettledStatus = status;
@@ -11411,7 +11436,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                     );
                     return;
                   }
-                  yield* finalizeTurn(context, status);
+                  yield* finalizeTurn(context, status, undefined, { toolCallLimitReached });
                 }),
               ).pipe(
                 Effect.andThen(() => options.testHooks?.afterPromptCallback?.() ?? Effect.void),
@@ -12521,6 +12546,17 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
               ),
           ),
           startTurn,
+          ...(flavor.toolCallLimit === undefined
+            ? {}
+            : {
+                resumeTurn: (input: ProviderAdapter.ProviderAdapterV2ResumeTurnInput) => {
+                  const turnInput = ProviderAdapter.resumeTurnInput(input);
+                  return startTurn({
+                    ...turnInput,
+                    message: { ...turnInput.message, text: "Continue where you left off." },
+                  });
+                },
+              }),
           ...(compactsContext
             ? {
                 compactThread: Effect.fn("AcpAdapterV2.compactThread")(function* (

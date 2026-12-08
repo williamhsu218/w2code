@@ -224,10 +224,7 @@ export async function suggestAppAccessForRemote(
     m(
       msg`It isn't installed there, so GitHub requests for ${{ repository: target.input.repository }} use your own login and its lower rate limit.`,
     ),
-    [
-      { title: m(msg("Not now")), style: "cancel" },
-      { title: m(msg({ context: "verb, installs the GitHub app" })`Install`) },
-    ],
+    [{ title: m(msg("Not now")), style: "cancel" }, { title: m(msg("Manage app access")) }],
   );
-  if (index === 1) openUrl(target.appSignIn.installUrl);
+  if (index === 1) openUrl(target.appSignIn.manageAccessUrl);
 }

@@ -1,11 +1,13 @@
-import type {
-  EnvironmentId,
-  OrchestrationV2PendingBackgroundTask,
-  OrchestrationV2ProviderGoal,
-  OrchestrationV2ProviderSession,
-  ProviderDriverKind,
-  ThreadId,
+import {
+  type EnvironmentId,
+  type OrchestrationV2PendingBackgroundTask,
+  type OrchestrationV2ProviderGoal,
+  type OrchestrationV2ProviderSession,
+  type ProviderDriverKind,
+  RUN_TOOL_CALL_LIMIT_REACHED_REASON,
+  type ThreadId,
 } from "@t3tools/contracts";
+import { runStopReasonLabel } from "@t3tools/client-runtime/contract-labels";
 import type { EnvironmentThreadShell, ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import {
   presentPendingBackgroundWork,
@@ -23,6 +25,7 @@ import {
   CircleStopIcon,
   GitBranchIcon,
   MessageCircleIcon,
+  PauseCircleIcon,
   ShieldQuestionIcon,
   TargetIcon,
   TerminalIcon,
@@ -47,6 +50,24 @@ export function extensionStatusBannerItem(
     variant: "default",
     icon: <span>▸</span>,
     title: <output>{`Pi · ${statuses.map((status) => status.text).join(" · ")}`}</output>,
+  };
+}
+
+export function toolCallLimitBannerItem(
+  onResume: () => void,
+  disabled: boolean,
+  resolve: MessageResolver,
+): ComposerBannerStackItem {
+  return {
+    id: "tool-call-limit",
+    variant: "info",
+    icon: <PauseCircleIcon />,
+    title: runStopReasonLabel(RUN_TOOL_CALL_LIMIT_REACHED_REASON, resolve),
+    actions: (
+      <Button type="button" size="xs" variant="outline" disabled={disabled} onClick={onResume}>
+        <T>Continue execution</T>
+      </Button>
+    ),
   };
 }
 

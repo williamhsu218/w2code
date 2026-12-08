@@ -62,9 +62,9 @@ class SubscriptionUsageWidgetProvider : AppWidgetProvider() {
     }
 
     val textObj = snapshot?.optJSONObject("text")
-    val refreshLabel = textObj?.optString("refresh")?.takeIf { it.isNotBlank() } ?: "Open T3 to refresh"
+    val refreshLabel = textObj?.optString("refresh")?.takeIf { it.isNotBlank() } ?: "Open W2 Code to refresh"
     val asOfTemplate = textObj?.optString("asOf")?.takeIf { it.isNotBlank() } ?: "As of {time}"
-    val tapToConnect = textObj?.optString("tapToConnect")?.takeIf { it.isNotBlank() } ?: "Tap to connect in T3"
+    val tapToConnect = textObj?.optString("tapToConnect")?.takeIf { it.isNotBlank() } ?: "Tap to connect in W2 Code"
     val moreInApp = textObj?.optJSONObject("moreInApp")
 
     val providers = snapshot?.optJSONArray("providers") ?: defaultProviders()
@@ -166,7 +166,7 @@ class SubscriptionUsageWidgetProvider : AppWidgetProvider() {
     views.setTextColor(R.id.widget_footer, secondaryColor)
 
     val url = snapshot?.optString("url")?.takeIf { it.isNotBlank() }
-      ?: "t3nitro://settings/usage?tab=limits"
+      ?: "w2code-nitro://settings/usage?tab=limits"
     val openIntent = Intent(context, MainActivity::class.java).apply {
       action = Intent.ACTION_VIEW
       data = Uri.parse(url)
@@ -189,8 +189,8 @@ class SubscriptionUsageWidgetProvider : AppWidgetProvider() {
   }
 
   private fun defaultProviders(): JSONArray = JSONArray().apply {
-    put(JSONObject().put("name", "Codex").put("detail", "Open T3 to connect"))
-    put(JSONObject().put("name", "Claude").put("detail", "Open T3 to connect"))
+    put(JSONObject().put("name", "Codex").put("detail", "Open W2 Code to connect"))
+    put(JSONObject().put("name", "Claude").put("detail", "Open W2 Code to connect"))
   }
 
   private fun parseColorOr(hex: String?, fallback: String): Int {

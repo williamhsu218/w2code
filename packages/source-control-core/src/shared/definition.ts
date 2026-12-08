@@ -224,7 +224,7 @@ export interface SourceControlAppSignIn {
   readonly appName: string;
   readonly hosts: ReadonlyArray<string>;
   /** Where an account or organization installs the app so it can reach its repositories. */
-  readonly installUrl: string;
+  readonly manageAccessUrl: string;
   /** Where the user revokes the app's access entirely. */
   readonly revokeUrl: string;
 }

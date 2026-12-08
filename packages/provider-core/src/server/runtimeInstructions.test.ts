@@ -6,6 +6,17 @@ import {
 } from "./runtimeInstructions.ts";
 
 describe("buildRuntimeInstructions", () => {
+  it("allows the GitHub CLI while retaining PR linking", () => {
+    const instructions = buildRuntimeInstructions({ harness: "Codex" });
+
+    assert.include(
+      instructions,
+      "Use the forge CLI (including `gh`) or the app's tools as appropriate.",
+    );
+    assert.include(instructions, "link_pull_request");
+    assert.notInclude(instructions, "gh --watch");
+  });
+
   it("lists a multi-folder thread's folders and leaves single-folder text unchanged", () => {
     const base = { runtimeMode: "full-access", interactionMode: "default" } as const;
     const single = buildRuntimeInstructions({ harness: "Codex" });

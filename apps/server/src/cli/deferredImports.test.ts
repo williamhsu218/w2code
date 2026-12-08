@@ -7,7 +7,9 @@ import * as Layer from "effect/Layer";
 import { Command } from "effect/cli";
 import { vi } from "vite-plus/test";
 
+import packageJson from "../../package.json" with { type: "json" };
 import { cli } from "../binCli.ts";
+import { printCliVersion } from "../cliVersion.ts";
 
 const hooks = vi.hoisted(() => ({
   importsAttempted: [] as string[],
@@ -34,6 +36,18 @@ vi.mock("../claudeHistoryWorker.ts", async () => {
 const layerCliRuntime = Layer.mergeAll(NodeServices.layer, NetService.layer);
 const runCli = (args: ReadonlyArray<string>) =>
   Command.runWith(cli, { version: "0.0.0" })(args).pipe(Effect.provide(layerCliRuntime));
+
+it("prints the W2 Code command name on the fast version path", () => {
+  vi.stubEnv("NO_COLOR", "1");
+  const output = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+  try {
+    printCliVersion();
+    assert.deepEqual(output.mock.calls, [[`w2code v${packageJson.version}\n`]]);
+  } finally {
+    output.mockRestore();
+    vi.unstubAllEnvs();
+  }
+});
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("CLI deferred imports", (it) => {
   it.effect("runs commands that do not need them without loading them", () =>
