@@ -467,6 +467,18 @@ export function deriveResumableRunId(
   return run.id;
 }
 
+export function resumableRunReachedToolCallLimit(
+  projection: Pick<ThreadStructure, "runs" | "providerTurns"> | null,
+  resumableRunId: RunId | null,
+): boolean {
+  if (projection === null || resumableRunId === null) return false;
+  const run = projection.runs.find((entry) => entry.id === resumableRunId);
+  return (
+    latestProviderTurnForAttempt(projection.providerTurns, run?.activeAttemptId)
+      ?.toolCallLimitReached !== undefined
+  );
+}
+
 function runProviderSession(
   projection: Pick<ThreadStructure, "providerThreads" | "providerSessions">,
   run: ThreadStructure["runs"][number],

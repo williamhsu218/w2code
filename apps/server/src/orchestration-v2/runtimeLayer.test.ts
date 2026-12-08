@@ -9871,11 +9871,14 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
       }),
   );
 
-  it.effect("starts a provider wake queued behind a run that fails, holding the rest", () =>
+  it.effect.each(["failure", "tool limit"])("holds queued work after %s", (stop) =>
     Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
       const eventSink = yield* EventSink.EventSinkV2;
-      const threadId = ThreadId.make("queue-hold-provider-wake-after-failure");
+      const paused = stop === "tool limit";
+      const threadId = ThreadId.make(
+        paused ? "queue-hold-tool-limit" : "queue-hold-provider-failure",
+      );
       const messageId = (key: string) => MessageId.make(`${threadId}:${key}`);
       yield* orchestrator.dispatch({
         type: "thread.create",
@@ -9884,7 +9887,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
         commandId: CommandId.make(`${threadId}:create`),
         threadId,
         projectId: ProjectId.make(`${threadId}:project`),
-        title: "Wake behind a failed run",
+        title: "Wake behind a finished run",
         modelSelection,
         runtimeMode: "full-access",
         interactionMode: "default",
@@ -9952,46 +9955,71 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
       const now = yield* DateTime.now;
       yield* eventSink.write({
         events: [
-          {
-            id: EventId.make(`${threadId}:active:error`),
-            type: "turn-item.updated",
-            threadId,
-            runId: active.id,
-            nodeId: active.rootNodeId!,
-            providerInstanceId: active.providerInstanceId,
-            occurredAt: now,
-            payload: {
-              id: TurnItemId.make(`${threadId}:active:error`),
-              type: "error",
-              threadId,
-              runId: active.id,
-              nodeId: active.rootNodeId,
-              providerThreadId: active.providerThreadId,
-              providerTurnId: null,
-              nativeItemRef: null,
-              parentItemId: null,
-              ordinal: 2,
-              status: "failed",
-              title: "Provider failure",
-              startedAt: now,
-              completedAt: now,
-              updatedAt: now,
-              failure: {
-                class: "provider_error",
-                message: "Provider request failed with HTTP 502",
-                code: null,
-                retryable: null,
+          paused
+            ? {
+                id: EventId.make(`${threadId}:active:paused`),
+                type: "provider-turn.updated",
+                threadId,
+                runId: active.id,
+                occurredAt: now,
+                payload: {
+                  id: ProviderTurnId.make(`${threadId}:turn`),
+                  providerThreadId: active.providerThreadId!,
+                  nodeId: active.rootNodeId!,
+                  runAttemptId: active.activeAttemptId,
+                  nativeTurnRef: null,
+                  ordinal: 1,
+                  status: "interrupted",
+                  startedAt: now,
+                  completedAt: now,
+                  toolCallLimitReached: 32,
+                },
+              }
+            : {
+                id: EventId.make(`${threadId}:active:error`),
+                type: "turn-item.updated",
+                threadId,
+                runId: active.id,
+                nodeId: active.rootNodeId!,
+                providerInstanceId: active.providerInstanceId,
+                occurredAt: now,
+                payload: {
+                  id: TurnItemId.make(`${threadId}:active:error`),
+                  type: "error",
+                  threadId,
+                  runId: active.id,
+                  nodeId: active.rootNodeId,
+                  providerThreadId: active.providerThreadId,
+                  providerTurnId: null,
+                  nativeItemRef: null,
+                  parentItemId: null,
+                  ordinal: 2,
+                  status: "failed",
+                  title: "Provider failure",
+                  startedAt: now,
+                  completedAt: now,
+                  updatedAt: now,
+                  failure: {
+                    class: "provider_error",
+                    message: "Provider request failed with HTTP 502",
+                    code: null,
+                    retryable: null,
+                  },
+                },
               },
-            },
-          },
           {
-            id: EventId.make(`${threadId}:active:failed`),
+            id: EventId.make(`${threadId}:active:ended`),
             type: "run.updated",
             threadId,
             runId: active.id,
             providerInstanceId: active.providerInstanceId,
             occurredAt: now,
-            payload: { ...active, status: "failed", startedAt: now, completedAt: now },
+            payload: {
+              ...active,
+              status: paused ? "interrupted" : "failed",
+              startedAt: now,
+              completedAt: now,
+            },
           },
         ],
       });
@@ -9999,16 +10027,12 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
       assert.deepInclude(
         queuedEvent?.type === "run.updated" ? queuedEvent.payload : undefined,
         { status: "queued", queueHeld: true },
-        "the user's queued message waits after the provider failure",
+        "the user's queued message waits for an explicit resume",
       );
       const wakeEvent = Option.getOrUndefined(yield* Fiber.join(wakeUpdate))?.event;
       const wakeRun = wakeEvent?.type === "run.updated" ? wakeEvent.payload : undefined;
-      assert.notEqual(
-        wakeRun?.queueHeld,
-        true,
-        "the provider wake replays output the CLI already produced, so the failure must not hold it",
-      );
-      assert.equal(wakeRun?.status, "starting");
+      assert.equal(wakeRun?.queueHeld === true, paused);
+      assert.equal(wakeRun?.status, paused ? "queued" : "starting");
     }),
   );
 

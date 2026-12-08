@@ -697,6 +697,7 @@ export const IDLE_COMPACTION_TEXT = "/compact";
  */
 export const RUN_STOPPED_BY_USER_REASON = "Stopped by user";
 export const RUN_STOPPED_BY_PROVIDER_REASON = "Stopped by the provider";
+export const RUN_TOOL_CALL_LIMIT_REACHED_REASON = "Tool call limit reached";
 
 interface CompactionMessageFields {
   readonly role: string;
@@ -1457,6 +1458,8 @@ export const OrchestrationV2ProviderTurn = Schema.Struct({
   model: Schema.optional(TrimmedNonEmptyString),
   /** True when the provider dropped this turn's request before persisting it to native history. */
   promptDropped: Schema.optional(Schema.Literal(true)),
+  /** Present when a provider paused this turn at a project tool call limit. */
+  toolCallLimitReached: Schema.optionalKey(PositiveInt),
 });
 export type OrchestrationV2ProviderTurn = typeof OrchestrationV2ProviderTurn.Type;
 

@@ -4,6 +4,7 @@ import type { OpenAiApiReasoningEffort } from "./OpenAiApiReasoning.ts";
 
 export type OpenAiApiItem = Readonly<Record<string, unknown>>;
 export const OPENAI_API_WORKER_COMMAND = "__openai-api-acp";
+export const OPENAI_API_TOOL_CALL_LIMIT = 32;
 export const OpenAiApiModelList = Schema.fromJsonString(Schema.Array(Schema.String));
 
 export class OpenAiApiError extends Schema.TaggedError<
@@ -169,6 +170,28 @@ export async function streamOpenAiApiResponse(input: {
     }
   }
   throw new OpenAiApiError({ message: "The OpenAI response stream ended before completion." });
+}
+
+export async function summarizeOpenAiApiProgress(
+  input: Pick<
+    Parameters<typeof streamOpenAiApiResponse>[0],
+    "key" | "model" | "history" | "signal"
+  >,
+): Promise<{ readonly text: string; readonly output: ReadonlyArray<OpenAiApiItem> } | null> {
+  let text = "";
+  const output = await streamOpenAiApiResponse({
+    ...input,
+    tools: [],
+    instructions:
+      "The project tool limit paused this turn. Briefly summarize what the tool results confirm was done, any blockers, and the next step. Use the user's language and make clear which work is still pending.",
+    onText: async (delta, reasoning) => {
+      if (!reasoning) text += delta;
+    },
+  });
+  const summary = text.trim();
+  return summary === "" || output.some((item) => item.type === "function_call")
+    ? null
+    : { text: summary, output };
 }
 
 export function openAiApiFunctionCall(

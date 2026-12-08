@@ -4405,6 +4405,7 @@
   "921d084f1108785b": "Machine",
   "c3190af064a382a4": "Stopped by user",
   "0d152217ba893473": "Stopped by the provider",
+  "179b2ba33b5fba20": "Tool call limit reached",
   "85d9772349b69d25": "Connecting",
   "24356fad345e8d70": "Counting objects",
   "e737c118a8c08369": "Receiving objects",

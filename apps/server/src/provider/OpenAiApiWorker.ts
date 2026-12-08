@@ -18,10 +18,12 @@ import * as NodePath from "node:path";
 
 import {
   listOpenAiApiModels,
+  OPENAI_API_TOOL_CALL_LIMIT,
   openAiApiErrorMessage,
   openAiApiFunctionCall,
   OpenAiApiModelList,
   streamOpenAiApiResponse,
+  summarizeOpenAiApiProgress,
   type OpenAiApiItem,
 } from "./OpenAiApi.ts";
 import {
@@ -33,8 +35,8 @@ import {
 } from "./OpenAiApiReasoning.ts";
 import { makeOpenAiApiTools, OPENAI_API_PROJECT_TOOLS } from "./OpenAiApiTools.ts";
 
-const MAX_RESPONSE_ROUNDS = 32;
 const SESSION_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u;
+type OpenAiTurnStop = "end_turn" | "max_turn_requests";
 
 interface SessionState {
   readonly model: string;
@@ -45,7 +47,7 @@ interface SessionState {
 interface Session {
   readonly cwd: string;
   state: SessionState;
-  active?: Fiber.Fiber<void, AcpError>;
+  active?: Fiber.Fiber<OpenAiTurnStop, AcpError>;
 }
 
 async function saveHistory(directory: string, id: string, state: SessionState) {
@@ -249,7 +251,7 @@ export async function runOpenAiApiWorker(directory: string) {
     ) {
       const state = session.state;
       const history: OpenAiApiItem[] = [...state.history, { role: "user", content: text }];
-      for (let round = 0; round < MAX_RESPONSE_ROUNDS; round++) {
+      for (let round = 0; round < OPENAI_API_TOOL_CALL_LIMIT; round++) {
         const output = yield* Effect.tryPromise({
           try: (signal) =>
             streamOpenAiApiResponse({
@@ -285,11 +287,40 @@ export async function runOpenAiApiWorker(directory: string) {
         }
         history.push(...output, ...results);
         yield* store(sessionId, session, { ...state, history: history.slice() });
-        if (results.length === 0) return;
+        if (results.length === 0) return "end_turn" as const;
       }
-      return yield* AcpRequestError.internalError(
-        "The OpenAI response reached the project tool round limit.",
+      const summary = yield* Effect.tryPromise({
+        try: (signal) =>
+          summarizeOpenAiApiProgress({
+            key,
+            model: state.model,
+            history,
+            signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+          }),
+        catch: (error) => AcpRequestError.internalError(openAiApiErrorMessage(error)),
+      }).pipe(
+        Effect.flatMap((result) =>
+          result === null
+            ? Effect.succeed(null)
+            : store(sessionId, session, { ...state, history: history.concat(result.output) }).pipe(
+                Effect.as(result.text),
+              ),
+        ),
+        Effect.orElseSucceed(() => null),
       );
+      yield* agent.client.sessionUpdate({
+        sessionId,
+        update: {
+          sessionUpdate: "agent_message_chunk",
+          content: {
+            type: "text",
+            text:
+              summary ??
+              `Paused after ${OPENAI_API_TOOL_CALL_LIMIT} project tool rounds. The tool results are saved in this conversation. Continue execution to pick up here.`,
+          },
+        },
+      });
+      return "max_turn_requests" as const;
     });
 
     yield* agent.handlePrompt(({ sessionId, prompt }) =>
@@ -322,7 +353,7 @@ export async function runOpenAiApiWorker(directory: string) {
           update: {
             sessionUpdate: "state_update",
             state: "idle",
-            stopReason: Exit.isSuccess(result) ? "end_turn" : "cancelled",
+            stopReason: Exit.isSuccess(result) ? result.value : "cancelled",
           },
         });
         return {};
