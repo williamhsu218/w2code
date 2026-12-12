@@ -130,6 +130,7 @@ export const FEEDBACK_CLI_CLIENT_LABEL = "w2code feedback cli";
 /** Listed `t3` command paths a report may name. */
 const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3",
+  "w2code",
   "w2code help",
   "w2code serve",
   "w2code app",
