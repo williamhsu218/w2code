@@ -12546,7 +12546,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
               ),
           ),
           startTurn,
-          ...(flavor.toolCallLimit === undefined
+          ...(!capabilities.turns.supportsNativeResume && flavor.toolCallLimit === undefined
             ? {}
             : {
                 resumeTurn: (input: ProviderAdapter.ProviderAdapterV2ResumeTurnInput) => {

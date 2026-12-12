@@ -16,8 +16,13 @@ const nightlies = Array.from({ length: 100 }, (_, index) => ({
   tag_name: `v1.2.4-nightly.20261020.${200 - index}`,
 }));
 
+const supportsShellInstaller =
+  HostProcess.Platform.defaultValue() === "linux" ||
+  (HostProcess.Platform.defaultValue() === "darwin" &&
+    HostProcess.Architecture.defaultValue() === "arm64");
+
 // regression: #22490
-describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer channel lookup", () => {
+describe.skipIf(!supportsShellInstaller)("installer channel lookup", () => {
   it.each([
     // regression: #32897
     ["stable", "1.2.3", 1],
@@ -29,10 +34,10 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chan
       if (failures-- > 0) return response.writeHead(504).end();
       const url = new URL(request.url ?? "/", "http://fixture");
       const body =
-        url.pathname === "/pingdotgg/t3code/releases/latest" &&
+        url.pathname === "/williamhsu218/w2code/releases/latest" &&
         request.headers.accept === "application/json"
           ? { tag_name: "v1.2.3" }
-          : url.pathname === "/repos/pingdotgg/t3code/releases"
+          : url.pathname === "/repos/williamhsu218/w2code/releases"
             ? { "1": nightlies, "2": [{ tag_name: `v${version}` }, { tag_name: "v1.2.3" }] }[
                 url.searchParams.get("page") ?? ""
               ]
@@ -118,11 +123,13 @@ async function installOver(input: {
   return { code: result.status, output: `${result.stdout}${result.stderr}`, target };
 }
 
-describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
-  "install.sh w2code command",
+describe.skipIf(!supportsShellInstaller)(
+  "install.sh launcher ownership checks and PATH instructions",
   () => {
     it("replaces only this home's own launchers and prints a PATH command", async () => {
-      const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-install-link-"));
+      const root = await NodeFSP.mkdtemp(
+        NodePath.join(await NodeFSP.realpath(NodeOS.tmpdir()), "w2code-install-link-"),
+      );
       try {
         const home = NodePath.join(root, "home");
         const binDir = NodePath.join(root, "bin");
@@ -185,7 +192,11 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
           script: "install.sh",
           home,
           binDir,
-          env: { HOME: root, SHELL: undefined, PATH: "/usr/bin:/bin" },
+          env: {
+            HOME: root,
+            SHELL: HostProcess.Platform.defaultValue() === "darwin" ? "" : undefined,
+            PATH: "/usr/bin:/bin",
+          },
         });
         expect(noShell.code, noShell.output).toBe(0);
         expect(noShell.output).toContain(`Add ${binDir} to your PATH`);

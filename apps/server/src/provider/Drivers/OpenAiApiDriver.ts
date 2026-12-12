@@ -31,7 +31,6 @@ import { ProviderDriverError } from "../Errors.ts";
 import {
   isOpenAiApiAuthError,
   listOpenAiApiModels,
-  OPENAI_API_TOOL_CALL_LIMIT,
   OPENAI_API_WORKER_COMMAND,
   OpenAiApiError,
   OpenAiApiModelList,
@@ -222,7 +221,6 @@ export const OpenAiApiDriver: ProviderDriver<OpenAiApiSettings, OpenAiApiDriverE
           ...AcpProviderCapabilitiesV2,
           turns: { ...AcpProviderCapabilitiesV2.turns, supportsNativeResume: true },
         },
-        toolCallLimit: OPENAI_API_TOOL_CALL_LIMIT,
         clientFileSystem: {
           readTextFile: (request, cwd, extraRoots) =>
             readWorkspaceClientTextFile({
