@@ -11,6 +11,8 @@
       "entry": [
         // CodeRabbit loads its configuration by filename.
         ".coderabbit.config.ts",
+        ".github/scripts/mobile-ios-preview-record.cjs",
+        ".github/scripts/mobile-preview-comment.cjs",
         ".github/scripts/thread-transfer-report.cjs",
         ".github/scripts/pr-limits.cjs",
         ".github/scripts/test-delta.cjs",
@@ -33,6 +35,7 @@
       "entry": [
         // These fixture scripts are injected into a browser page by path.
         "fixtures/*/*.js",
+        "generate-release-notes.ts",
         "knip-schemas.ts",
         "linux-after-pack.ts",
         "mobile-behavior/fake-fx.ts",
@@ -41,6 +44,7 @@
         // e2e loads its config and the scenarios by path, and starts the app script.
         "e2e.config.ts",
         "prove-scenario.ts",
+        "resolve-nightly-release.ts",
         "scenarios/*.ts",
         "setup-worktree.ts",
         "sign-macos.ts",
@@ -123,6 +127,9 @@
       "ignoreDependencies": ["@astrojs/check", "@t3tools/docs"],
     },
     "apps/mobile-nitro": {
+      // Release tooling invokes this by path. Nitro links its native workspace modules at build time.
+      "entry": ["src/index.tsx", "scripts/ios-release-identity.ts"],
+      "ignoreDependencies": ["app-t3clerk"],
       // A ui primitive the trial's thread and PR screens adopt next; nothing renders it yet.
       "ignore": ["src/ui/EnvironmentConnectionNotice.tsx"],
     },

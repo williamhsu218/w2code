@@ -11,10 +11,8 @@ import { normalizeRelayIssuer, RELAY_HOST_REQUEST_TYP } from "@t3tools/shared/re
 import { withRelayClientTracing } from "@t3tools/shared/relayTracing";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Cause from "effect/Cause";
-import * as Clock from "effect/Clock";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -402,33 +400,4 @@ export const stepHostEnrollment = Effect.fn("cloud.host_enrollment.step")(functi
     return true;
   }
   return false;
-});
-
-const FAST_POLL = Duration.seconds(10);
-const SLOW_POLL = Duration.minutes(1);
-const FAST_POLL_WINDOW = Duration.minutes(30);
-
-/**
- * Polls while a request is open: fast at first, then once a minute, so an approval given hours
- * later still lands within a minute. Never ends: the CLI can file a new request at any time.
- */
-export const runHostEnrollment = Effect.fn("cloud.host_enrollment.run")(function* <E, R>(
-  link: (record: LocalHostRequest, challenge: string) => Effect.Effect<unknown, E, R>,
-) {
-  let activeSince: number | null = null;
-  while (true) {
-    const keepGoing = yield* stepHostEnrollment(link).pipe(
-      Effect.catchCause((cause) =>
-        Cause.hasInterrupts(cause)
-          ? Effect.interrupt
-          : Effect.logWarning("T3 Connect host enrollment poll failed", { cause }).pipe(
-              Effect.as(true),
-            ),
-      ),
-    );
-    const now = yield* Clock.currentTimeMillis;
-    activeSince = keepGoing ? (activeSince ?? now) : null;
-    const fast = activeSince !== null && now - activeSince < Duration.toMillis(FAST_POLL_WINDOW);
-    yield* Effect.sleep(fast ? FAST_POLL : SLOW_POLL);
-  }
 });
