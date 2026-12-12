@@ -196,7 +196,7 @@ function AboutVersionSection() {
   const checkProviderUpdates = useCheckProviderUpdates();
 
   const hasDesktopBridge = typeof window !== "undefined" && Boolean(window.desktopBridge);
-  const selectedUpdateChannel = updateState?.channel ?? "latest";
+  const selectedUpdateChannel = updateState?.channel ?? desktopUpdateChannelOf(APP_VERSION);
   // The desktop updates this machine, whose policy the primary environment reports.
   const primaryPolicy = usePrimaryManagedPolicy();
   const updatesDenial = hasDesktopBridge
@@ -373,7 +373,15 @@ function AboutVersionSection() {
           </Tooltip>
         }
       />
-      {hasDesktopBridge ? (
+      {hasDesktopBridge && selectedUpdateChannel === "preview" ? (
+        <SettingsRow
+          {...setting("update-track")}
+          managed={updatesDenial}
+          control={
+            <span className="text-sm">{channelSwitchLabel(selectedUpdateChannel, messages)}</span>
+          }
+        />
+      ) : hasDesktopBridge ? (
         <SettingsRow
           {...setting("update-track")}
           description={

@@ -759,15 +759,12 @@ jobs:
             "release/*.AppImage"
             "release/*.deb"
             "release/*.exe"
+            "release/*.blockmap"
+            "release/*.yml"
           )
-          # Preview builds have no publish config, so electron-builder writes
-          # no feed manifest for them, but it still emits blockmaps beside the
-          # installers. Neither belongs on a release no updater may follow.
-          if [[ "${{ inputs.release_channel }}" != "preview" ]]; then
-            patterns+=("release/*.blockmap" "release/*.yml")
-          fi
           for pattern in "${patterns[@]}"; do
             for file in $pattern; do
+              [[ "$file" == */builder-debug.yml ]] && continue
               cp "$file" release-publish/
             done
           done
@@ -783,10 +780,8 @@ jobs:
           # "latest.yml" or "nightly.yml") and carries no arch, so the x64 and
           # arm64 jobs would upload the same name. Suffix each per-arch copy;
           # the release job merges them back into one manifest per channel.
-          # builder-debug.yml is electron-builder's config dump, not a feed.
           if [[ "${{ inputs.platform }}" == "win" ]]; then
             for manifest in release-publish/*.yml; do
-              [[ "$manifest" == */builder-debug.yml ]] && continue
               mv "$manifest" "${manifest%.yml}-win-${{ inputs.arch }}.yml"
             done
           fi

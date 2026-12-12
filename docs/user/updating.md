@@ -10,6 +10,12 @@ Click the **Update** button at the bottom of the sidebar (web or desktop) to upd
 - Confirmation dialogs show which machines are skipped (offline or manual-only) and how many active threads will pause/resume.
 - Choose **Later** on the desktop restart countdown to restart when ready.
 
+## Update the desktop Beta
+
+If **Settings → About** says no update feed is configured, install the new [W2 Code Beta](https://github.com/williamhsu218/w2code/releases) manually once. On macOS, move the app to Applications before opening it.
+
+When **Update track** shows **Beta**, W2 Code checks for newer Betas automatically. You can also choose **Check for Updates** in **Settings → About**. Choose **Download**, then **Install** when you are ready to restart. Beta stays on its own track. To leave Beta, install a compatible Stable or Nightly build manually.
+
 ## Switch between Stable and Nightly
 
 In the desktop app, change **Settings → About → Update track** to switch connected machines together.

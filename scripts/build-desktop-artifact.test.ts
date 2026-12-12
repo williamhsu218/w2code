@@ -313,7 +313,34 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       }),
   );
 
-  it.effect("omits update feeds for pull request preview builds", () =>
+  it.effect("keeps untrusted Beta bundles off the release feed", () =>
+    Effect.gen(function* () {
+      const config = yield* createBuildConfig(
+        "win",
+        "nsis",
+        "0.1.15-preview.20261212.2",
+        false,
+        false,
+        undefined,
+        undefined,
+      );
+      assert.isNull(config.publish);
+      assert.include(String(config.artifactName), "-unsigned-test.");
+    }).pipe(
+      Effect.provide(
+        ConfigProvider.layer(
+          ConfigProvider.fromEnv({
+            env: {
+              GITHUB_REPOSITORY: "williamhsu218/w2code",
+              T3CODE_DESKTOP_UNTRUSTED_BUNDLE: "true",
+            },
+          }),
+        ),
+      ),
+    ),
+  );
+
+  it.effect("isolates dated Beta releases and omits update feeds for PR builds", () =>
     Effect.gen(function* () {
       const preview = yield* createBuildConfig(
         "mac",
@@ -345,19 +372,27 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       );
 
       assert.isNull(preview.publish);
-      assert.isNull(previewChannel.publish);
+      assert.deepStrictEqual(previewChannel.publish, [
+        {
+          provider: "github",
+          owner: "williamhsu218",
+          repo: "w2code",
+          releaseType: "prerelease",
+          channel: "preview",
+        },
+      ]);
       assert.deepStrictEqual(release.publish, [
         {
           provider: "github",
-          owner: "pingdotgg",
-          repo: "t3code",
+          owner: "williamhsu218",
+          repo: "w2code",
           releaseType: "release",
         },
       ]);
     }).pipe(
       Effect.provide(
         ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "pingdotgg/t3code" } }),
+          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "williamhsu218/w2code" } }),
         ),
       ),
     ),

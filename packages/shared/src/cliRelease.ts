@@ -1,3 +1,4 @@
+import type { DesktopUpdateChannel } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -98,9 +99,9 @@ export function crossesReleaseTrack(fromVersion: string, toVersion: string): boo
   return from !== to && from !== "preview" && to !== "preview";
 }
 
-/** The desktop update track a build belongs to. Preview builds have no feed and read as Stable. */
-export function desktopUpdateChannelOf(version: string): "latest" | "nightly" {
-  return cliReleaseChannelOf(version) === "nightly" ? "nightly" : "latest";
+export function desktopUpdateChannelOf(version: string): DesktopUpdateChannel {
+  const channel = cliReleaseChannelOf(version);
+  return channel === "stable" ? "latest" : channel;
 }
 
 /**
@@ -108,7 +109,7 @@ export function desktopUpdateChannelOf(version: string): "latest" | "nightly" {
  * its root beside the release's CLI archives.
  */
 export function updateFeedFileName(
-  channel: "latest" | "nightly",
+  channel: DesktopUpdateChannel,
   platform: NodeJS.Platform,
   arch: string,
 ): string {
@@ -122,11 +123,12 @@ export function updateFeedFileName(
  * on the switch's track at least as new, since later releases only add migrations. */
 export function acceptsTrackSwitchRelease(
   found: string,
-  channel: "latest" | "nightly",
+  channel: DesktopUpdateChannel,
   checked: string,
 ): boolean {
   return (
-    cliReleaseChannelOf(found) === (channel === "nightly" ? "nightly" : "stable") &&
+    channel !== "preview" &&
+    desktopUpdateChannelOf(found) === channel &&
     compareSemverVersions(found, checked) >= 0
   );
 }
