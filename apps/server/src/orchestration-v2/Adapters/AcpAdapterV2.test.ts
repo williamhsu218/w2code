@@ -20,6 +20,7 @@ import * as NodePath from "node:path";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as DocumentText from "../../provider/DocumentText.ts";
+import { OpenAiApiDriver } from "../../provider/Drivers/OpenAiApiDriver.ts";
 import { assert, beforeAll, describe, it } from "@effect/vitest";
 import {
   CheckpointId,
@@ -1029,6 +1030,79 @@ const optionValues = (question: OrchestrationV2UserInputQuestion | undefined) =>
 
 describe("AcpAdapterV2", () => {
   beforeAll(() => bundleAgents);
+
+  it.live("resumes an OpenAI API turn and keeps using tools past the former round limit", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "w2-openai-turn-" });
+      const worker = path.join(cwd, "worker.mjs");
+      const entry = new URL("../../binMain.ts", import.meta.url);
+      // Keep the real worker, permission checks and project writes. Only the API is simulated.
+      yield* fs.writeFileString(
+        worker,
+        String.raw`
+          import { runCliCommand } from ${JSON.stringify(entry.href)};
+          let round = 0;
+          globalThis.fetch = async (url, init) => {
+            if (url.endsWith("/models")) return Response.json({ data: [{ id: "gpt-5-test" }] });
+            const { input, tools } = JSON.parse(init.body);
+            const previous = input.at(-1);
+            if (round > 0 && (previous.type !== "function_call_output" || previous.call_id !== String(round))) {
+              throw new Error("Lost tool result");
+            }
+            const output = [];
+            if (tools.length && round < 40) {
+              round++;
+              output.push({
+                type: "function_call",
+                name: "write_project_file",
+                call_id: String(round),
+                arguments: JSON.stringify({ path: "progress.txt", content: String(round) }),
+              });
+            }
+            const event = { type: "response.completed", response: { output } };
+            return new Response("data: " + JSON.stringify(event) + "\n\n");
+          };
+          await runCliCommand();
+        `,
+      );
+      const instanceId = ProviderInstanceId.make("openai-api-test");
+      const instance = yield* OpenAiApiDriver.create({
+        instanceId,
+        displayName: undefined,
+        environment: [],
+        enabled: false, // Keep the host's background model probe offline.
+        config: { apiKey: "synthetic-key" },
+      }).pipe(Effect.provideService(HostProcess.Arguments, ["node", worker]));
+      const threadId = ThreadId.make("openai-api-thread");
+      const modelSelection = { instanceId, model: "gpt-5-test" };
+      const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        cwd,
+      });
+      const session = { threadId, modelSelection, runtimePolicy };
+      const runtime = yield* instance.orchestrationAdapter.openSession({
+        ...session,
+        providerSessionId: ProviderSessionId.make("openai-api-session"),
+      });
+      const { message, ...turn } = makeTurnInput({
+        ...session,
+        providerThread: yield* runtime.ensureThread(session),
+        instanceId,
+        now: yield* DateTime.now,
+      });
+      yield* runtime.resumeTurn!({ ...turn, messageId: message.messageId });
+      const terminal = yield* runtime.events.pipe(
+        Stream.filter((event) => event.type === "turn.terminal"),
+        Stream.runHead,
+        Effect.map(Option.getOrThrow),
+      );
+      assert.equal(terminal.status, "completed");
+      assert.equal(yield* fs.readFileString(path.join(cwd, "progress.txt")), "40");
+    }).pipe(Effect.provide(layerTest)),
+  );
 
   it.live("reports per-turn usage unavailable on a continuation turn that never prompts", () =>
     Effect.gen(function* () {
