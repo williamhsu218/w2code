@@ -11,6 +11,8 @@ describe("resolveT3McpToolPresentation", () => {
     for (const tool of T3_MCP_TOOL_NAMES) {
       const presentation = resolveT3McpToolPresentation(tool);
       for (const prefix of [
+        "mcp__w2-code__",
+        "w2-code · ",
         "mcp__t3-code__",
         "mcp__t3_code__",
         "mcp__t3code__",
