@@ -377,7 +377,7 @@ function getAutoUpdateDisabledReason(args: {
 }
 
 const trackLabel = (channel: DesktopUpdateChannel) =>
-  channel === "nightly" ? "Nightly" : "Stable";
+  channel === "preview" ? "Beta" : channel === "nightly" ? "Nightly" : "Stable";
 
 // Clients localize `trackMismatch`; this English text serves older renderers and remote reports.
 const trackMismatchMessage = (build: DesktopUpdateChannel, saved: DesktopUpdateChannel) =>
@@ -508,11 +508,13 @@ export const make = Effect.gen(function* () {
   // Without nightly, an install on that channel stays put until its user picks stable: moving it
   // silently would be a downgrade nobody asked for, and checking nightly would break the policy.
   const channelBlockedReason = (channel: DesktopUpdateChannel): Option.Option<string> =>
-    channel === "nightly" && !policy.allowNightly
-      ? Option.some(
-          `${policy.message ?? "Nightly updates are turned off on this machine."} Switch to the stable channel to keep getting updates.`,
-        )
-      : Option.none();
+    channel === "preview" && !policy.allowNightly
+      ? Option.some(policy.message ?? "Beta updates are turned off on this machine.")
+      : channel === "nightly" && !policy.allowNightly
+        ? Option.some(
+            `${policy.message ?? "Nightly updates are turned off on this machine."} Switch to the stable channel to keep getting updates.`,
+          )
+        : Option.none();
 
   // Without a release floor, a build on another track than its saved one never offers anything.
   // A track the policy blocks is never named as the one to switch to.
@@ -581,7 +583,7 @@ export const make = Effect.gen(function* () {
     channel: DesktopUpdateChannel,
   ) {
     yield* Effect.annotateCurrentSpan({ channel });
-    const allowsPrerelease = channel === "nightly";
+    const allowsPrerelease = channel !== "latest";
     yield* electronUpdater.setChannel(channel);
     yield* electronUpdater.setAllowPrerelease(allowsPrerelease);
     // An older build can lack migrations this one ran. Only a guarded track switch's own check
@@ -1404,14 +1406,20 @@ export const make = Effect.gen(function* () {
         } as ElectronUpdater.ElectronUpdaterFeedUrl);
       }
 
+      // Beta shares preferences with other builds. Leave the user's Stable/Nightly choice intact.
       const settings = yield* desktopSettings.get;
+      const buildChannel = desktopUpdateChannelOf(environment.appVersion);
+      const channel =
+        buildChannel === "preview" || settings.updateChannel === "preview"
+          ? buildChannel
+          : settings.updateChannel;
       const disabledReason = yield* resolveDisabledReason;
       // A blocked nightly channel still lets the user switch back to stable, so it stays updatable.
       yield* Ref.set(desktopState.canInstallUpdates, Option.isNone(disabledReason));
       yield* setState(
         yield* baseUpdateState(
-          settings.updateChannel,
-          Option.orElse(disabledReason, () => channelBlockedReason(settings.updateChannel)),
+          channel,
+          Option.orElse(disabledReason, () => channelBlockedReason(channel)),
         ),
       );
       if (Option.isSome(disabledReason)) {
@@ -1421,7 +1429,7 @@ export const make = Effect.gen(function* () {
 
       yield* electronUpdater.setAutoDownload(false);
       yield* electronUpdater.setAutoInstallOnAppQuit(false);
-      yield* applyAutoUpdaterChannel(settings.updateChannel);
+      yield* applyAutoUpdaterChannel(channel);
       yield* electronUpdater.setDisableDifferentialDownload(
         isArm64HostRunningIntelBuild(environment.runtimeInfo),
       );
@@ -1462,6 +1470,15 @@ export const make = Effect.gen(function* () {
       options?: { readonly minimumVersion?: string | undefined },
     ) {
       yield* Effect.annotateCurrentSpan({ channel: nextChannel });
+      if (
+        nextChannel === "preview" ||
+        desktopUpdateChannelOf(environment.appVersion) === "preview"
+      ) {
+        return yield* new DesktopUpdateChannelManagedError({
+          channel: nextChannel,
+          policyMessage: "Beta builds use a separate update track.",
+        });
+      }
       if (Option.isSome(channelBlockedReason(nextChannel))) {
         return yield* new DesktopUpdateChannelManagedError({
           channel: nextChannel,

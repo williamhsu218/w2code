@@ -1,4 +1,4 @@
-// Preview builds share nightly branding but ship without an update feed.
+// Beta and Nightly share prerelease branding, but follow separate update feeds.
 const PRERELEASE_VERSION_PATTERN = /^[^-+]+-(?:nightly|preview)\.\d{8}\.\d+$/;
 
 export function isNightlyDesktopVersion(version: string): boolean {

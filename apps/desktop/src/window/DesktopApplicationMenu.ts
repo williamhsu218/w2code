@@ -70,9 +70,11 @@ const runMainContentsCommand = Effect.fn("desktop.menu.runMainContentsCommand")(
 });
 
 const trackLabel = (channel: DesktopUpdateChannel) =>
-  channel === "nightly"
-    ? m(msg({ context: "release track" })`Nightly`)
-    : m(msg({ context: "release track" })`Stable`);
+  channel === "preview"
+    ? "Beta"
+    : channel === "nightly"
+      ? m(msg({ context: "release track" })`Nightly`)
+      : m(msg({ context: "release track" })`Stable`);
 
 const checkForUpdatesFromMenu = Effect.gen(function* () {
   const updates = yield* DesktopUpdates.DesktopUpdates;
