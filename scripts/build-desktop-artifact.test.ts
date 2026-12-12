@@ -1008,10 +1008,12 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         );
 
       const onWindows = yield* signedWinConfig("win32");
+      assert.isTrue(onWindows.forceCodeSigning);
       assert.equal((onWindows.azureSignOptions as Record<string, unknown>).publisherName, "T3");
       assert.notProperty(onWindows, "signtoolOptions");
 
       const onLinux = yield* signedWinConfig("linux");
+      assert.isTrue(onLinux.forceCodeSigning);
       assert.notProperty(onLinux, "azureSignOptions");
       const signtoolOptions = onLinux.signtoolOptions as Record<string, unknown>;
       assert.match(signtoolOptions.sign as string, /scripts[\\/]lib[\\/]windows-jsign\.ts$/);

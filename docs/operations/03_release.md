@@ -6,6 +6,8 @@ Release assets belong in the [W2 Code repository](https://github.com/williamhsu2
 
 From the repository root, use the task for the target platform. For example, `vp run dist:desktop:dmg:arm64` builds a macOS installer. The artifact name starts with `W2-Code`. Confirm the app shows the W2 Code name and icon, launches against an isolated data directory, and pairs with a browser before release.
 
+For a public Windows release, configure the publisher's Azure Artifact Signing Public Trust profile and build with `vp run dist:desktop:win:x64 --signed`. Before uploading, run `Get-AuthenticodeSignature` on the installer and on the installed app and uninstaller on Windows. Each must report `Valid`, show the expected publisher, and have a timestamp. The plain `dist:desktop:win:x64` command builds an unsigned installer for local testing.
+
 ## Command-line candidate
 
 1. Build the bundled Web client and server with `vp run --filter t3 build`. The server workspace selector is an internal compatibility name.

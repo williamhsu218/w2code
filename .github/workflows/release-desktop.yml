@@ -625,7 +625,8 @@ jobs:
               echo "Windows signing enabled (Azure Trusted Signing)."
               args+=(--signed)
             else
-              echo "Windows signing disabled (missing one or more Azure Trusted Signing secrets)."
+              echo "::error::Windows release builds require a configured Azure Artifact Signing profile and credentials."
+              exit 1
             fi
           else
             echo "Signing disabled for ${{ inputs.platform }}."
