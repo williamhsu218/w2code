@@ -319,9 +319,9 @@ if [ -e "${bin_dir}/w2code" ] || [ -L "${bin_dir}/w2code" ]; then
       owned=true
     fi
   fi
-  "$owned" || fail "another w2code is already at ${bin_dir}/t3. Remove it and run this again, or run ${target_dir}/w2code directly."
+  "$owned" || fail "another w2code is already at ${bin_dir}/w2code. Remove it and run this again, or run ${target_dir}/w2code directly."
 fi
-launcher_tmp="$(mktemp "${bin_dir}/.t3.XXXXXX")"
+launcher_tmp="$(mktemp "${bin_dir}/.w2code.XXXXXX")"
 trap 'rm -f "$launcher_tmp"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
